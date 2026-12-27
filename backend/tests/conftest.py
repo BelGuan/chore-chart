@@ -28,14 +28,14 @@ def visitor():
 
 @pytest.fixture
 def api(visitor):
-    """Signed in as person 1, who can't approve."""
+    """Signed in as person 1, who isn't an admin."""
     assert sign_in(visitor, 1).status_code == 204
     return visitor
 
 
 @pytest.fixture
 def boss(api):
-    """A second browser, signed in as person 2, the approver."""
+    """A second browser, signed in as person 2, the admin."""
     client = TestClient(app)
     assert sign_in(client, 2).status_code == 204
     return client

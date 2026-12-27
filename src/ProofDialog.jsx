@@ -17,7 +17,7 @@ export default function ProofDialog({ chore, day, proof, people, me, isToday, on
   const status = proof?.status ?? 'started'
   const mine = proof?.person_id === me.id
   const canAdd = status === 'started' ? isToday : status === 'returned' && mine
-  const canCheck = status === 'waiting' && me.is_approver && !mine
+  const canCheck = status === 'waiting' && me.is_admin && !mine
   const ready = proof?.before && proof.after
   const nameOf = (id) => people.find((p) => p.id === id)?.name ?? 'Someone'
 

@@ -8,6 +8,9 @@ NEW_COLUMNS = {
         "wrong_pins": "INTEGER NOT NULL DEFAULT 0",
         "locked_until": "FLOAT NOT NULL DEFAULT 0",
     },
+    "chores": {
+        "added_by_id": "INTEGER REFERENCES people (id) ON DELETE SET NULL",
+    },
     "proofs": {
         "note": "VARCHAR(300)",
         "decided_by_id": "INTEGER REFERENCES people (id) ON DELETE SET NULL",
@@ -24,7 +27,7 @@ def upgrade(engine):
             for name, kind in columns.items():
                 if name not in existing:
                     db.execute(text(f"ALTER TABLE {table} ADD COLUMN {name} {kind}"))
-        # Someone has to be able to approve. Default to the second person on the list.
+        # There has to be an admin. Default to the second person on the list.
         db.execute(
             text(
                 "UPDATE people SET is_approver = 1 "

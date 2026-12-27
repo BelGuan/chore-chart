@@ -38,6 +38,12 @@ Where to look: the "rewards" part of `backend/app/main.py`, `src/Rewards.jsx` (t
 
 Where to look: `IDEAS` in `backend/app/seed.py` (the starter list), the "ideas" part of `backend/app/main.py`, and `src/Ideas.jsx`.
 
+## 4c. Admins (built)
+
+> Add an admin role. Only admins can give chores to other people, approve photos, and add, remove or promote people. Everyone else can add chores for themselves, but can't edit or delete a chore an admin gave them. There must always be at least one admin.
+
+Where to look: `check_can_change` and `write_chore` in `backend/app/main.py`, and `backend/tests/test_admin.py`, which lists every rule.
+
 ## 5. Put it online (next)
 
 > Deploy it so everyone in the home can open it on their phone, with the database and photos on storage that survives restarts. Names, chores and photos must be visible only after signing in.

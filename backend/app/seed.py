@@ -24,7 +24,7 @@ def seed(db: Session):
     if db.scalar(select(Person.id).limit(1)) is not None:
         return
     me = Person(name="Person 1")
-    db.add_all([me, Person(name="Person 2", is_approver=True)])
+    db.add_all([me, Person(name="Person 2", is_admin=True)])
     db.flush()
     for title, points, days in STARTER:
         db.add(Chore(title=title, points=points, days=days, person_id=me.id))

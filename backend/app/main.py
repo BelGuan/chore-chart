@@ -9,7 +9,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from . import auth, photos
-from .auth import approver, signed_in
+from .auth import admin, signed_in
 from .db import Base, SessionLocal, engine, get_db
 from .models import Chore, Idea, Login, Person, Proof, Purchase, Reward
 from .schemas import (
@@ -141,7 +141,17 @@ def board(start: date, db: Session = Depends(get_db), me: Person = Depends(signe
 # --- chores ---------------------------------------------------------------
 
 
-def write_chore(db: Session, chore: Chore, data: ChoreIn):
+def check_can_change(chore: Chore, me: Person):
+    """Admins can change any chore. Others can only change their own, and not ones an
+    admin gave them, or they could delete a chore instead of doing it."""
+    mine = chore.person_id == me.id and chore.added_by_id in (None, me.id)
+    if not (me.is_admin or mine):
+        raise HTTPException(403, "Only an admin can change this chore.")
+
+
+def write_chore(db: Session, chore: Chore, data: ChoreIn, me: Person):
+    if data.person_id != me.id and not me.is_admin:
+        raise HTTPException(403, "Only an admin can give chores to other people.")
     if data.person_id is not None:
         find(db, Person, data.person_id)
     chore.title = data.title
@@ -154,55 +164,68 @@ def write_chore(db: Session, chore: Chore, data: ChoreIn):
 
 
 @api.post("/chores", response_model=ChoreOut, status_code=201)
-def add_chore(data: ChoreIn, db: Session = Depends(get_db)):
-    return write_chore(db, Chore(), data)
+def add_chore(data: ChoreIn, db: Session = Depends(get_db), me: Person = Depends(signed_in)):
+    return write_chore(db, Chore(added_by_id=me.id), data, me)
 
 
 @api.put("/chores/{id}", response_model=ChoreOut)
-def edit_chore(id: int, data: ChoreIn, db: Session = Depends(get_db)):
-    return write_chore(db, find(db, Chore, id), data)
+def edit_chore(
+    id: int, data: ChoreIn, db: Session = Depends(get_db), me: Person = Depends(signed_in)
+):
+    chore = find(db, Chore, id)
+    check_can_change(chore, me)
+    return write_chore(db, chore, data, me)
 
 
 @api.delete("/chores/{id}", status_code=204)
-def delete_chore(id: int, db: Session = Depends(get_db)):
-    db.delete(find(db, Chore, id))
+def delete_chore(id: int, db: Session = Depends(get_db), me: Person = Depends(signed_in)):
+    chore = find(db, Chore, id)
+    check_can_change(chore, me)
+    db.delete(chore)
     db.commit()
 
 
 # --- people ---------------------------------------------------------------
 
 
-def keep_an_approver(db: Session, leaving: Person):
-    others = select(Person.id).where(Person.is_approver, Person.id != leaving.id)
+def keep_an_admin(db: Session, leaving: Person):
+    others = select(Person.id).where(Person.is_admin, Person.id != leaving.id)
     if db.scalar(others.limit(1)) is None:
-        raise HTTPException(409, "Someone has to approve. Pick another approver first.")
+        raise HTTPException(409, "There has to be an admin. Make someone else one first.")
 
 
-@api.post("/people", response_model=PersonOut, status_code=201)
+@api.post(
+    "/people", response_model=PersonOut, status_code=201, dependencies=[Depends(admin)]
+)
 def add_person(data: PersonIn, db: Session = Depends(get_db)):
-    person = Person(name=data.name, is_approver=data.is_approver)
+    person = Person(name=data.name, is_admin=data.is_admin)
     db.add(person)
     db.commit()
     return person
 
 
 @api.put("/people/{id}", response_model=PersonOut)
-def edit_person(id: int, data: PersonIn, db: Session = Depends(get_db)):
+def edit_person(
+    id: int, data: PersonIn, db: Session = Depends(get_db), me: Person = Depends(signed_in)
+):
     person = find(db, Person, id)
-    if person.is_approver and not data.is_approver:
-        keep_an_approver(db, person)
-    person.name, person.is_approver = data.name, data.is_approver
+    only_my_name = id == me.id and data.is_admin == person.is_admin
+    if not (me.is_admin or only_my_name):
+        raise HTTPException(403, "Only an admin can do that.")
+    if person.is_admin and not data.is_admin:
+        keep_an_admin(db, person)
+    person.name, person.is_admin = data.name, data.is_admin
     db.commit()
     return person
 
 
 @api.delete("/people/{id}", status_code=204)
-def delete_person(id: int, db: Session = Depends(get_db), me: Person = Depends(signed_in)):
+def delete_person(id: int, db: Session = Depends(get_db), me: Person = Depends(admin)):
     person = find(db, Person, id)
     if person.id == me.id:
         raise HTTPException(409, "You can't remove yourself.")
-    if person.is_approver:
-        keep_an_approver(db, person)
+    if person.is_admin:
+        keep_an_admin(db, person)
     # Nobody is left to give these, so return the points.
     db.execute(
         update(Purchase)
@@ -213,7 +236,7 @@ def delete_person(id: int, db: Session = Depends(get_db), me: Person = Depends(s
     db.commit()
 
 
-@api.delete("/people/{id}/pin", status_code=204, dependencies=[Depends(approver)])
+@api.delete("/people/{id}/pin", status_code=204, dependencies=[Depends(admin)])
 def reset_pin(id: int, db: Session = Depends(get_db)):
     auth.clear_pin(db, find(db, Person, id))
 
@@ -293,13 +316,13 @@ def decide(db: Session, id: int, me: Person, status: str, note: str | None = Non
 
 
 @api.post("/proofs/{id}/approve", response_model=ProofOut)
-def approve(id: int, db: Session = Depends(get_db), me: Person = Depends(approver)):
+def approve(id: int, db: Session = Depends(get_db), me: Person = Depends(admin)):
     return decide(db, id, me, "approved")
 
 
 @api.post("/proofs/{id}/return", response_model=ProofOut)
 def send_back(
-    id: int, data: SendBack, db: Session = Depends(get_db), me: Person = Depends(approver)
+    id: int, data: SendBack, db: Session = Depends(get_db), me: Person = Depends(admin)
 ):
     return decide(db, id, me, "returned", data.note)
 

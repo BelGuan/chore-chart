@@ -11,7 +11,9 @@ class Person(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(String(40))
-    is_approver: Mapped[bool] = mapped_column(default=False)
+    # Admins approve photos, give chores to other people and manage who is on the chart.
+    # (The column kept its first name, from when approving was all they did.)
+    is_admin: Mapped[bool] = mapped_column("is_approver", default=False)
     # Scrambled, never the PIN itself. Empty until they first sign in.
     pin_hash: Mapped[str | None] = mapped_column(String(200))
     wrong_pins: Mapped[int] = mapped_column(default=0)
@@ -42,6 +44,10 @@ class Chore(Base):
     days: Mapped[str] = mapped_column(String(7))
     # Empty means anyone can do it.
     person_id: Mapped[int | None] = mapped_column(
+        ForeignKey("people.id", ondelete="SET NULL")
+    )
+    # Who put it on the chart. Empty for the starter week.
+    added_by_id: Mapped[int | None] = mapped_column(
         ForeignKey("people.id", ondelete="SET NULL")
     )
 

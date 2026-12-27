@@ -67,7 +67,7 @@ export default function App() {
 
   const { people } = board
   const me = people.find((p) => p.id === board.me)
-  const toCheck = me.is_approver
+  const toCheck = me.is_admin
     ? board.proofs.filter((p) => p.status === 'waiting' && p.person_id !== me.id)
     : []
   const sentBack = board.proofs.filter(
@@ -88,7 +88,10 @@ export default function App() {
       setError(e.message)
     }
   }
-  const newChore = { title: '', points: 10, days: [weekdayOf(now)], person_id: who ?? people[0].id }
+  const newChore = { title: '', points: 10, days: [weekdayOf(now)], person_id: me.is_admin ? (who ?? me.id) : me.id }
+  // The backend checks this too. Here it only decides which chores look tappable.
+  const canChange = (c) =>
+    me.is_admin || (c.person_id === me.id && [null, me.id].includes(c.added_by_id))
 
   return (
     <main className="fridge">
@@ -96,7 +99,7 @@ export default function App() {
         <div>
           <h1>Chore chart</h1>
           <p>
-            Signed in as {me.name}. <button className="quiet" onClick={leave}>Sign out</button>
+            Signed in as {me.name}{me.is_admin && ', admin'}. <button className="quiet" onClick={leave}>Sign out</button>
           </p>
         </div>
         <nav aria-label="Whose chores to show">
@@ -107,7 +110,7 @@ export default function App() {
               {p.name}
             </button>
           ))}
-          <button className="edit" onClick={() => setShowPeople(true)}>Edit people</button>
+          <button className="edit" onClick={() => setShowPeople(true)}>{me.is_admin ? 'Edit people' : 'People'}</button>
         </nav>
       </header>
       {error && <p className="error" role="alert">{error}</p>}
@@ -136,6 +139,7 @@ export default function App() {
             people={people}
             chores={chores}
             proofFor={proofFor}
+            canChange={canChange}
             onOpen={setEditing}
             onOpenProof={(chore, day) => setProving({ chore, day })}
             onAdd={() => setEditing(newChore)}
@@ -156,6 +160,7 @@ export default function App() {
         <ChoreDialog
           chore={editing}
           people={people}
+          me={me}
           onClose={() => setEditing(null)}
           onSaved={async () => {
             await load()

@@ -3,7 +3,7 @@ import { deleteChore, saveChore } from './api.js'
 import Dialog from './Dialog.jsx'
 import { DAYS } from './week.js'
 
-export default function ChoreDialog({ chore, people, onClose, onSaved }) {
+export default function ChoreDialog({ chore, people, me, onClose, onSaved }) {
   const [form, setForm] = useState(chore)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -47,6 +47,7 @@ export default function ChoreDialog({ chore, people, onClose, onSaved }) {
           <label>
             Who does it
             <select
+              disabled={!me.is_admin}
               value={form.person_id ?? ''}
               onChange={(e) => set({ person_id: e.target.value ? Number(e.target.value) : null })}
             >
@@ -68,6 +69,7 @@ export default function ChoreDialog({ chore, people, onClose, onSaved }) {
             />
           </label>
         </div>
+        {!me.is_admin && <p className="hint">Only an admin can give chores to other people.</p>}
         <fieldset>
           <legend>Repeats every</legend>
           <div className="days">

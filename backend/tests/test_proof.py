@@ -25,7 +25,7 @@ def jpeg(picture=b"pixels"):
 
 @pytest.fixture
 def chore(api):
-    data = {"title": "Mop", "points": 15, "days": list(range(7))}
+    data = {"title": "Mop", "points": 15, "days": list(range(7)), "person_id": 1}
     return api.post("/api/chores", json=data).json()
 
 
@@ -84,7 +84,7 @@ def test_rejects_huge_photos(api, chore):
 def test_only_on_the_day_it_is_due(api, chore):
     assert upload(api, chore, "before", day=TODAY - timedelta(days=7)).status_code == 409
     other_day = (TODAY.weekday() + 1) % 7
-    changed = {"title": "Mop", "points": 15, "days": [other_day]}
+    changed = {"title": "Mop", "points": 15, "days": [other_day], "person_id": 1}
     api.put(f"/api/chores/{chore['id']}", json=changed)
     assert upload(api, chore, "before").status_code == 409
 

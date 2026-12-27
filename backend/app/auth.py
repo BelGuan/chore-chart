@@ -78,7 +78,7 @@ def signed_in(
     return db.get(Person, login.person_id)
 
 
-def approver(me: Person = Depends(signed_in)) -> Person:
-    if not me.is_approver:
-        raise HTTPException(403, "Only an approver can do that.")
+def admin(me: Person = Depends(signed_in)) -> Person:
+    if not me.is_admin:
+        raise HTTPException(403, "Only an admin can do that.")
     return me

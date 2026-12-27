@@ -15,7 +15,7 @@ def _name(limit: int):
 
 class PersonIn(BaseModel):
     name: _name(40)
-    is_approver: bool = False
+    is_admin: bool = False
 
 
 class PersonOut(PersonIn):
@@ -54,6 +54,7 @@ class ChoreIn(BaseModel):
 class ChoreOut(ChoreIn):
     model_config = ConfigDict(from_attributes=True)
     id: int
+    added_by_id: int | None
 
     @field_validator("days", mode="before")
     @classmethod

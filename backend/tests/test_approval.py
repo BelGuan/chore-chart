@@ -55,7 +55,7 @@ def test_pin_is_checked_and_locks(visitor, monkeypatch):
     assert sign_in(visitor, 1, "1234", choosing=False).status_code == 204
 
 
-def test_only_an_approver_resets_pins(api, boss):
+def test_only_an_admin_resets_pins(api, boss):
     assert api.delete("/api/people/2/pin").status_code == 403
     assert boss.delete("/api/people/1/pin").status_code == 204
     assert api.get(f"/api/board?start={TODAY}").status_code == 401  # signed out
@@ -74,7 +74,7 @@ def test_points_only_after_approval(api, boss, sent):
     assert [p["id"] for p in api.get("/api/history").json()] == [sent["id"]]
 
 
-def test_approvers_cannot_approve_their_own(boss, chore):  # noqa: F811
+def test_admins_cannot_approve_their_own(boss, chore):  # noqa: F811
     upload(boss, chore, "before")
     upload(boss, chore, "after")
     mine = boss.post(url(chore, "send")).json()
@@ -97,12 +97,11 @@ def test_sent_back_then_fixed_on_a_later_day(api, boss, chore, sent):  # noqa: F
     assert api.post(url(chore, "send", old)).json()["status"] == "waiting"
 
 
-def test_someone_can_always_approve(api):
-    body = {"name": "Person 2", "is_approver": False}
-    assert api.put("/api/people/2", json=body).status_code == 409
-    assert api.delete("/api/people/2").status_code == 409
-    api.post("/api/people", json={"name": "Person 3", "is_approver": True})
-    assert api.put("/api/people/2", json=body).status_code == 200
+def test_there_is_always_an_admin(boss):
+    body = {"name": "Person 2", "is_admin": False}
+    assert boss.put("/api/people/2", json=body).status_code == 409
+    boss.post("/api/people", json={"name": "Person 3", "is_admin": True})
+    assert boss.put("/api/people/2", json=body).status_code == 200
 
 
 def test_upgrades_an_older_database(tmp_path):
@@ -110,6 +109,7 @@ def test_upgrades_an_older_database(tmp_path):
     with sqlite3.connect(path) as old:
         old.executescript(
             "CREATE TABLE people (id INTEGER PRIMARY KEY, name VARCHAR(40));"
+            "CREATE TABLE chores (id INTEGER PRIMARY KEY);"
             "CREATE TABLE proofs (id INTEGER PRIMARY KEY, status VARCHAR(10));"
             "INSERT INTO people (name) VALUES ('A'), ('B'), ('C');"
         )

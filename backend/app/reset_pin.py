@@ -1,4 +1,4 @@
-"""For when the only approver forgets their PIN: npm run reset-pin -- "Name" """
+"""For when the only admin forgets their PIN: npm run reset-pin -- "Name" """
 import sys
 
 from sqlalchemy import select

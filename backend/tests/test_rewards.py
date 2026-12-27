@@ -1,7 +1,11 @@
 from concurrent.futures import ThreadPoolExecutor
 
 import pytest
+from fastapi.testclient import TestClient
 
+from app.main import app
+
+from .conftest import sign_in
 from .test_approval import board, sent  # noqa: F401 (sent is a fixture)
 from .test_proof import chore  # noqa: F401 (fixture)
 
@@ -69,8 +73,10 @@ def test_deleting_a_reward_keeps_what_is_owed(rich, boss, meal):
 
 def test_removing_the_giver_returns_points(rich, boss, meal):
     redeem(rich, meal)
-    rich.post("/api/people", json={"name": "Person 3", "is_approver": True})
-    assert rich.delete("/api/people/2").status_code == 204
+    boss.post("/api/people", json={"name": "Person 3", "is_admin": True})
+    other = TestClient(app)
+    assert sign_in(other, 3).status_code == 204
+    assert other.delete("/api/people/2").status_code == 204
     assert board(rich)["balances"]["1"] == 15
     assert board(rich)["rewards"] == [] == board(rich)["owed"]
 

@@ -26,10 +26,10 @@ export const getBoard = (monday) => send('GET', `/board?start=${monday}`)
 export const saveChore = ({ id, ...chore }) =>
   id ? send('PUT', `/chores/${id}`, chore) : send('POST', '/chores', chore)
 export const deleteChore = (id) => send('DELETE', `/chores/${id}`)
-export const savePerson = ({ id, name, is_approver }) =>
+export const savePerson = ({ id, name, is_admin }) =>
   id
-    ? send('PUT', `/people/${id}`, { name, is_approver })
-    : send('POST', '/people', { name, is_approver })
+    ? send('PUT', `/people/${id}`, { name, is_admin })
+    : send('POST', '/people', { name, is_admin })
 export const resetPin = (id) => send('DELETE', `/people/${id}/pin`)
 export const deletePerson = (id) => send('DELETE', `/people/${id}`)
 

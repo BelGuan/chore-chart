@@ -8,6 +8,18 @@ function PersonRow({ person, people, me, run }) {
   const [sure, setSure] = useState('') // which button was tapped once
   const changed = name.trim() !== person.name
 
+  if (!me.is_admin && person.id !== me.id) {
+    return (
+      <li className="person">
+        <Magnet people={people} personId={person.id} size={22} />
+        <span>
+          {person.name}
+          {person.is_admin && <small>Admin</small>}
+        </span>
+      </li>
+    )
+  }
+
   const confirm = (what, action) => () => (sure === what ? run(action) : setSure(what))
 
   return (
@@ -29,16 +41,16 @@ function PersonRow({ person, people, me, run }) {
         />
         <button className="quiet" disabled={!changed}>Save</button>
       </form>
-      <div className="person-options">
+      {me.is_admin && <div className="person-options">
         <label className="check">
           <input
             type="checkbox"
-            checked={person.is_approver}
-            onChange={(e) => run(() => savePerson({ ...person, is_approver: e.target.checked }))}
+            checked={person.is_admin}
+            onChange={(e) => run(() => savePerson({ ...person, is_admin: e.target.checked }))}
           />
-          Can approve
+          Admin
         </label>
-        {me.is_approver && person.has_pin && person.id !== me.id && (
+        {person.has_pin && person.id !== me.id && (
           <button className="quiet" onClick={confirm('pin', () => resetPin(person.id))}>
             {sure === 'pin' ? 'Yes, reset it' : 'Reset PIN'}
           </button>
@@ -48,7 +60,7 @@ function PersonRow({ person, people, me, run }) {
             {sure === 'remove' ? 'Yes, remove' : 'Remove'}
           </button>
         )}
-      </div>
+      </div>}
     </li>
   )
 }
@@ -71,7 +83,7 @@ export default function PeopleDialog({ people, me, onClose, onSaved }) {
 
   async function add(e) {
     e.preventDefault()
-    if (await run(() => savePerson({ name, is_approver: false }))) setName('')
+    if (await run(() => savePerson({ name, is_admin: false }))) setName('')
   }
 
   return (
@@ -81,7 +93,7 @@ export default function PeopleDialog({ people, me, onClose, onSaved }) {
           <PersonRow key={`${p.id}-${p.name}-${p.has_pin}`} person={p} people={people} me={me} run={run} />
         ))}
       </ul>
-      <form className="person" onSubmit={add}>
+      {me.is_admin && <form className="person" onSubmit={add}>
         <Magnet people={[]} size={22} />
         <input
           aria-label="New person's name"
@@ -92,11 +104,12 @@ export default function PeopleDialog({ people, me, onClose, onSaved }) {
           required
         />
         <button className="quiet">Add</button>
-      </form>
+      </form>}
       {error && <p className="error" role="alert">{error}</p>}
       <p className="hint">
-        Approvers check photos and give points, but never for their own chores. If you remove
-        someone, their points go too. Their chores stay for anyone to do.
+        {me.is_admin
+          ? 'Admins give chores to other people, check photos and manage this list. They can’t approve their own chores. If you remove someone, their points go too, and their chores stay for anyone to do.'
+          : 'You can change your own name. An admin can add or remove people.'}
       </p>
     </Dialog>
   )

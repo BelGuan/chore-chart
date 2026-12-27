@@ -4,7 +4,14 @@ import { DAYS, isoDay, weekdayOf, weekOf } from './week.js'
 
 const STATUS = { waiting: 'waiting for approval', approved: 'approved', returned: 'sent back' }
 
-export default function WeekChart({ now, chores, people, proofFor, onOpen, onOpenProof, onAdd }) {
+const ChoreName = ({ chore }) => (
+  <span>
+    {chore.title}
+    <small>{chore.points} points</small>
+  </span>
+)
+
+export default function WeekChart({ now, chores, people, proofFor, canChange, onOpen, onOpenProof, onAdd }) {
   const today = weekdayOf(now)
 
   return (
@@ -32,12 +39,15 @@ export default function WeekChart({ now, chores, people, proofFor, onOpen, onOpe
             {chores.map((c) => (
               <tr key={c.id}>
                 <th scope="row">
-                  <button className="line" onClick={() => onOpen(c)}>
-                    <span>
-                      {c.title}
-                      <small>{c.points} points</small>
-                    </span>
-                  </button>
+                  {canChange(c) ? (
+                    <button className="line" onClick={() => onOpen(c)}>
+                      <ChoreName chore={c} />
+                    </button>
+                  ) : (
+                    <div className="line">
+                      <ChoreName chore={c} />
+                    </div>
+                  )}
                 </th>
                 {weekOf(now).map((date, i) => {
                   const day = isoDay(date)

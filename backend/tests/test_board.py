@@ -4,7 +4,7 @@ BOARD = "/api/board?start=2026-01-05"
 
 
 def chore(**changes):
-    return {"title": "Mop", "points": 15, "days": [3, 0, 3], "person_id": None} | changes
+    return {"title": "Mop", "points": 15, "days": [3, 0, 3], "person_id": 1} | changes
 
 
 def test_starts_with_a_week_of_chores(api):
@@ -31,8 +31,8 @@ def test_rejects_bad_chores(api, bad):
     assert api.post("/api/chores", json=chore(**bad)).status_code == 422
 
 
-def test_rejects_unknown_person(api):
-    assert api.post("/api/chores", json=chore(person_id=999)).status_code == 404
+def test_rejects_unknown_person(boss):
+    assert boss.post("/api/chores", json=chore(person_id=999)).status_code == 404
 
 
 def test_removing_a_person_keeps_their_chores(boss):
