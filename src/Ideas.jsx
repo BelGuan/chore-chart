@@ -18,16 +18,14 @@ export default function Ideas({ ideas, onAdd, onEdit, onSaved }) {
   const confirm = (what, action) => () => (sure === what ? save(action) : setSure(what))
 
   return (
-    <div className="ideas">
+    <details className="ideas">
+      <summary>Need ideas? ({ideas.length})</summary>
       <header>
-        <div>
-          <h3>Prize ideas</h3>
           <p>
             {ideas.length > 0
               ? 'Nobody has promised these yet. Offer one and it becomes a reward from you.'
               : 'The list is empty. Add your own, or bring back the starter ideas.'}
           </p>
-        </div>
         <button className="quiet" onClick={onAdd}>Add an idea</button>
       </header>
       {error && <p className="error" role="alert">{error}</p>}
@@ -68,6 +66,6 @@ export default function Ideas({ ideas, onAdd, onEdit, onSaved }) {
           </button>
         )}
       </div>
-    </div>
+    </details>
   )
 }

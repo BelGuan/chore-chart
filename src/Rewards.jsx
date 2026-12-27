@@ -4,10 +4,9 @@ import Ideas from './Ideas.jsx'
 import Magnet from './Magnet.jsx'
 import { useSave } from './useSave.js'
 
-function Coupon({ reward, people, me, balance, onEdit, onSaved }) {
+function Coupon({ reward, people, balance, onSaved }) {
   const { busy, error, run } = useSave()
   const [sure, setSure] = useState(false)
-  const mine = reward.person_id === me.id
   const short = reward.cost - balance
 
   async function redeem() {
@@ -24,15 +23,14 @@ function Coupon({ reward, people, me, balance, onEdit, onSaved }) {
       <h3>{reward.title}</h3>
       <p>
         <Magnet people={people} personId={reward.person_id} size={14} />{' '}
-        {mine ? 'You offer this' : `From ${people.find((p) => p.id === reward.person_id)?.name}`}
+        From {people.find((p) => p.id === reward.person_id)?.name}
       </p>
       <b className="cost">{reward.cost} points</b>
-      {mine && <button className="quiet" onClick={() => onEdit(reward)}>Edit</button>}
-      {!mine && short > 0 && <p className="short">{short} more to go</p>}
-      {!mine && short <= 0 && !sure && (
+      {short > 0 && <p className="short">{short} more to go</p>}
+      {short <= 0 && !sure && (
         <button className="button" onClick={() => setSure(true)}>Redeem</button>
       )}
-      {!mine && short <= 0 && sure && (
+      {short <= 0 && sure && (
         <div className="sure">
           <button className="button" disabled={busy} onClick={redeem}>
             Spend {reward.cost}
@@ -52,6 +50,7 @@ export default function Rewards({ rewards, ideas, people, me, balance, onOpen, o
   const { busy, error, run } = useSave()
   const [sure, setSure] = useState(false)
   const mine = rewards.filter((r) => r.person_id === me.id)
+  const others = rewards.filter((r) => r.person_id !== me.id)
 
   function clearMine() {
     if (!sure) return setSure(true)
@@ -66,28 +65,45 @@ export default function Rewards({ rewards, ideas, people, me, balance, onOpen, o
     <section className="paper rewards" aria-labelledby="rewards">
       <header>
         <div>
-          <h2 id="rewards">Rewards</h2>
+          <h2 id="rewards">Spend your points</h2>
           <p>You have {balance} points.</p>
         </div>
-        <button className="button" onClick={() => onOpen('reward', { title: '', cost: 100 })}>Offer a reward</button>
       </header>
-      {rewards.length === 0 ? (
-        <p>No rewards yet. Offer one of the ideas below, or make your own.</p>
+      {others.length === 0 ? (
+        <p>Nobody is offering a reward yet. Ask someone to open this screen and offer one.</p>
       ) : (
         <ul>
-          {rewards.map((r) => (
+          {others.map((r) => (
             <Coupon
               key={r.id}
               reward={r}
               people={people}
-              me={me}
               balance={balance}
-              onEdit={(r) => onOpen('reward', r)}
               onSaved={onSaved}
             />
           ))}
         </ul>
       )}
+      <h2 className="second">Rewards you give</h2>
+      <p>Other people can spend their points on these. You then owe it to them.</p>
+      {mine.length > 0 && (
+        <ul className="mine">
+          {mine.map((r) => (
+            <li key={r.id}>
+              <span>
+                {r.title}
+                <small>{r.cost} points</small>
+              </span>
+              <button className="quiet" aria-label={`Edit ${r.title}`} onClick={() => onOpen('reward', r)}>
+                Edit
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <button className="button" onClick={() => onOpen('reward', { title: '', cost: 100 })}>
+        Offer a reward
+      </button>
       {mine.length > 1 && (
         <button className="quiet danger" disabled={busy} onClick={clearMine}>
           {sure ? `Yes, delete my ${mine.length} rewards` : 'Delete all my rewards'}

@@ -1,30 +1,30 @@
 import { useCallback, useEffect, useState } from 'react'
 import { getBoard, signOut } from './api.js'
 import ChoreDialog from './ChoreDialog.jsx'
-import Magnet from './Magnet.jsx'
-import OwedNotes from './OwedNotes.jsx'
+import MyChores from './MyChores.jsx'
 import PeopleDialog from './PeopleDialog.jsx'
 import { HistoryDialog, Points } from './Points.jsx'
 import ProofDialog from './ProofDialog.jsx'
-import ProofNote from './ProofNote.jsx'
 import RewardDialog from './RewardDialog.jsx'
 import Rewards from './Rewards.jsx'
 import SignIn from './SignIn.jsx'
-import Today from './Today.jsx'
 import WeekChart from './WeekChart.jsx'
 import { isoDay, weekdayOf, weekOf } from './week.js'
+
+const SCREENS = [
+  ['mine', 'My chores'],
+  ['week', 'This week'],
+  ['rewards', 'Rewards'],
+]
 
 export default function App() {
   const [board, setBoard] = useState(null)
   const [error, setError] = useState('')
-  const [now, setNow] = useState(() => new Date())
-  const [who, setWho] = useState(null) // null shows everyone
-  const [editing, setEditing] = useState(null) // the chore open in the dialog
-  const [proving, setProving] = useState(null) // { chore, day, id } open in the photo dialog
-  const [pricing, setPricing] = useState(null) // { kind, reward } open in the reward dialog
-  const [showHistory, setShowHistory] = useState(false)
   const [signedOut, setSignedOut] = useState(false)
-  const [showPeople, setShowPeople] = useState(false)
+  const [now, setNow] = useState(() => new Date())
+  const [screen, setScreen] = useState('mine')
+  const [open, setOpen] = useState(null) // the window on top: { name, ...what it needs }
+  const close = () => setOpen(null)
 
   const load = useCallback(async () => {
     let next
@@ -39,7 +39,6 @@ export default function App() {
     setBoard(next)
     setSignedOut(false)
     setError('')
-    setWho((w) => (next.people.some((p) => p.id === w) ? w : null))
   }, [])
 
   // Load now, and again whenever someone comes back to the page.
@@ -65,130 +64,137 @@ export default function App() {
     )
   }
 
-  const { people } = board
+  const { people, proofs } = board
   const me = people.find((p) => p.id === board.me)
-  const toCheck = me.is_admin
-    ? board.proofs.filter((p) => p.status === 'waiting' && p.person_id !== me.id)
-    : []
-  const sentBack = board.proofs.filter(
-    (p) => p.status === 'returned' && p.person_id === me.id && p.chore_id !== null,
-  )
-  const chores = who === null ? board.chores : board.chores.filter((c) => c.person_id === who)
+  const balance = board.balances[me.id] ?? 0
   const today = isoDay(now)
-  const proofFor = (chore, day) =>
-    board.proofs.find((p) => p.chore_id === chore.id && p.day === day)
-  // A proof keeps its own title and points, in case its chore was edited or deleted.
-  const openProof = (p) =>
-    setProving({ chore: { id: p.chore_id, title: p.title, points: p.points }, day: p.day, id: p.id })
+  const proofFor = (chore, day) => proofs.find((p) => p.chore_id === chore.id && p.day === day)
+
   async function leave() {
     try {
       await signOut()
+      setScreen('mine')
       await load()
     } catch (e) {
       setError(e.message)
     }
   }
-  const newChore = { title: '', points: 10, days: [weekdayOf(now)], person_id: me.is_admin ? (who ?? me.id) : me.id }
-  // The backend checks this too. Here it only decides which chores look tappable.
-  const canChange = (c) =>
-    me.is_admin || (c.person_id === me.id && [null, me.id].includes(c.added_by_id))
+
+  function goTo(name) {
+    setScreen(name)
+    window.scrollTo(0, 0)
+  }
 
   return (
     <main className="fridge">
       <header className="top">
-        <div>
-          <h1>Chore chart</h1>
-          <p>
-            Signed in as {me.name}{me.is_admin && ', admin'}. <button className="quiet" onClick={leave}>Sign out</button>
-          </p>
-        </div>
-        <nav aria-label="Whose chores to show">
-          <button aria-pressed={who === null} onClick={() => setWho(null)}>Everyone</button>
-          {people.map((p) => (
-            <button key={p.id} aria-pressed={who === p.id} onClick={() => setWho(p.id)}>
-              <Magnet people={people} personId={p.id} size={16} />
-              {p.name}
-            </button>
-          ))}
-          <button className="edit" onClick={() => setShowPeople(true)}>{me.is_admin ? 'Edit people' : 'People'}</button>
-        </nav>
+        <h1>Chore chart</h1>
+        <p>
+          {me.name}
+          <button className="quiet" onClick={() => setOpen({ name: 'people' })}>People</button>
+          <button className="quiet" onClick={leave}>Sign out</button>
+        </p>
       </header>
+      <nav aria-label="Screens">
+        {SCREENS.map(([name, label]) => (
+          <button
+            key={name}
+            aria-current={screen === name ? 'page' : undefined}
+            onClick={() => goTo(name)}
+          >
+            {label}
+          </button>
+        ))}
+      </nav>
       {error && <p className="error" role="alert">{error}</p>}
 
-      <div className="door">
-        <div className="notes">
-          <ProofNote title="To check" proofs={toCheck} people={people} onOpen={openProof} />
-          <ProofNote title="Sent back" proofs={sentBack} people={people} onOpen={openProof} />
-          <OwedNotes owed={board.owed} people={people} me={me} onSaved={load} />
-          <Today
-            now={now}
-            people={people}
-            chores={chores.filter((c) => c.days.includes(weekdayOf(now)))}
-            proofOf={(c) => proofFor(c, today)}
-            onOpen={(chore) => setProving({ chore, day: today })}
-          />
-          <Points
-            people={people}
-            balances={board.balances}
-            onHistory={() => setShowHistory(true)}
-          />
-        </div>
-        <div className="sheets">
-          <WeekChart
-            now={now}
-            people={people}
-            chores={chores}
-            proofFor={proofFor}
-            canChange={canChange}
-            onOpen={setEditing}
-            onOpenProof={(chore, day) => setProving({ chore, day })}
-            onAdd={() => setEditing(newChore)}
-          />
+      {screen === 'mine' && (
+        <MyChores
+          now={now}
+          board={board}
+          me={me}
+          balance={balance}
+          proofFor={proofFor}
+          onOpenChore={(chore) => setOpen({ name: 'proof', chore, day: today })}
+          // A proof keeps its own title and points, in case its chore was edited or deleted.
+          onOpenProof={(p) =>
+            setOpen({
+              name: 'proof',
+              chore: { id: p.chore_id, title: p.title, points: p.points },
+              day: p.day,
+              id: p.id,
+            })
+          }
+          onSeeWeek={() => goTo('week')}
+          onSaved={load}
+        />
+      )}
+      {screen === 'week' && (
+        <WeekChart
+          now={now}
+          people={people}
+          me={me}
+          chores={board.chores}
+          proofFor={proofFor}
+          onEdit={(chore) => setOpen({ name: 'chore', chore })}
+          onAdd={(person_id) =>
+            setOpen({
+              name: 'chore',
+              chore: { title: '', points: 10, days: [weekdayOf(now)], person_id },
+            })
+          }
+          onOpenProof={(chore, day) => setOpen({ name: 'proof', chore, day })}
+        />
+      )}
+      {screen === 'rewards' && (
+        <>
           <Rewards
             rewards={board.rewards}
             ideas={board.ideas}
             people={people}
             me={me}
-            balance={board.balances[me.id] ?? 0}
-            onOpen={(kind, reward) => setPricing({ kind, reward })}
+            balance={balance}
+            onOpen={(kind, reward) => setOpen({ name: 'reward', kind, reward })}
             onSaved={load}
           />
-        </div>
-      </div>
+          <Points
+            people={people}
+            balances={board.balances}
+            onHistory={() => setOpen({ name: 'history' })}
+          />
+        </>
+      )}
 
-      {editing && (
+      {open?.name === 'chore' && (
         <ChoreDialog
-          chore={editing}
+          chore={open.chore}
           people={people}
           me={me}
-          onClose={() => setEditing(null)}
+          onClose={close}
           onSaved={async () => {
             await load()
-            setEditing(null)
+            close()
           }}
         />
       )}
-      {proving && (
+      {open?.name === 'proof' && (
         <ProofDialog
-          {...proving}
-          proof={
-            proving.id
-              ? board.proofs.find((p) => p.id === proving.id)
-              : proofFor(proving.chore, proving.day)
-          }
+          chore={open.chore}
+          day={open.day}
+          proof={open.id ? proofs.find((p) => p.id === open.id) : proofFor(open.chore, open.day)}
           me={me}
           people={people}
-          isToday={proving.day === today}
-          onClose={() => setProving(null)}
+          isToday={open.day === today}
+          onClose={close}
           onSaved={load}
         />
       )}
-      {pricing && (
-        <RewardDialog {...pricing} onClose={() => setPricing(null)} onSaved={load} />
+      {open?.name === 'reward' && (
+        <RewardDialog kind={open.kind} reward={open.reward} onClose={close} onSaved={load} />
       )}
-      {showHistory && <HistoryDialog people={people} onClose={() => setShowHistory(false)} />}
-      {showPeople && (
-        <PeopleDialog people={people} me={me} onClose={() => setShowPeople(false)} onSaved={load} />
+      {open?.name === 'history' && <HistoryDialog people={people} onClose={close} />}
+      {open?.name === 'people' && (
+        <PeopleDialog people={people} me={me} onClose={close} onSaved={load} />
       )}
     </main>
   )

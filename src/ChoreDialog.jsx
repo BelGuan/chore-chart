@@ -28,11 +28,15 @@ export default function ChoreDialog({ chore, people, me, onClose, onSaved }) {
     run(() => saveChore({ ...form, points: Number(form.points) }))
   }
 
+  const forWhom =
+    chore.person_id === me.id ? 'you' : (people.find((p) => p.id === chore.person_id)?.name ?? 'anyone')
+  const title = chore.id ? 'Edit chore' : `New chore for ${forWhom}`
+
   const toggleDay = (i) =>
     set({ days: form.days.includes(i) ? form.days.filter((d) => d !== i) : [...form.days, i] })
 
   return (
-    <Dialog title={chore.id ? 'Edit chore' : 'Add a chore'} onClose={onClose}>
+    <Dialog title={title} onClose={onClose}>
       <form onSubmit={submit}>
         <label>
           What needs doing
@@ -44,19 +48,20 @@ export default function ChoreDialog({ chore, people, me, onClose, onSaved }) {
           />
         </label>
         <div className="pair">
-          <label>
-            Who does it
-            <select
-              disabled={!me.is_admin}
-              value={form.person_id ?? ''}
-              onChange={(e) => set({ person_id: e.target.value ? Number(e.target.value) : null })}
-            >
-              {people.map((p) => (
-                <option key={p.id} value={p.id}>{p.name}</option>
-              ))}
-              <option value="">Anyone</option>
-            </select>
-          </label>
+          {me.is_admin && chore.id && (
+            <label>
+              Who does it
+              <select
+                value={form.person_id ?? ''}
+                onChange={(e) => set({ person_id: e.target.value ? Number(e.target.value) : null })}
+              >
+                {people.map((p) => (
+                  <option key={p.id} value={p.id}>{p.name}</option>
+                ))}
+                <option value="">Anyone</option>
+              </select>
+            </label>
+          )}
           <label>
             Points
             <input
@@ -69,7 +74,6 @@ export default function ChoreDialog({ chore, people, me, onClose, onSaved }) {
             />
           </label>
         </div>
-        {!me.is_admin && <p className="hint">Only an admin can give chores to other people.</p>}
         <fieldset>
           <legend>Repeats every</legend>
           <div className="days">

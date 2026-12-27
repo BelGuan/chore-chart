@@ -44,6 +44,12 @@ Where to look: `IDEAS` in `backend/app/seed.py` (the starter list), the "ideas" 
 
 Where to look: `check_can_change` and `write_chore` in `backend/app/main.py`, and `backend/tests/test_admin.py`, which lists every rule.
 
+## 4d. Simpler screens (built)
+
+> Make the site as simple as possible to use. Split it into three screens. "My chores" shows only what I need to do today, with one clear button per chore. "This week" shows everyone's calendar, one block per person, even if they have no chores, and each block has its own "Add a chore for ..." button so it is always clear who gets it. "Rewards" separates what I can buy from what I give. Explain how it works to new people in four short steps.
+
+Where to look: `src/App.jsx` (the three screens), `src/MyChores.jsx`, `src/WeekChart.jsx`, `src/Rewards.jsx`.
+
 ## 5. Put it online (next)
 
 > Deploy it so everyone in the home can open it on their phone, with the database and photos on storage that survives restarts. Names, chores and photos must be visible only after signing in.
