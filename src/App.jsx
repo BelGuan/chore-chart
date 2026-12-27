@@ -1,9 +1,12 @@
 import { useCallback, useEffect, useState } from 'react'
-import { getBoard } from './api.js'
+import { getBoard, signOut } from './api.js'
 import ChoreDialog from './ChoreDialog.jsx'
 import Magnet from './Magnet.jsx'
 import PeopleDialog from './PeopleDialog.jsx'
+import { HistoryDialog, Points } from './Points.jsx'
 import ProofDialog from './ProofDialog.jsx'
+import ProofNote from './ProofNote.jsx'
+import SignIn from './SignIn.jsx'
 import Today from './Today.jsx'
 import WeekChart from './WeekChart.jsx'
 import { isoDay, weekdayOf, weekOf } from './week.js'
@@ -14,12 +17,23 @@ export default function App() {
   const [now, setNow] = useState(() => new Date())
   const [who, setWho] = useState(null) // null shows everyone
   const [editing, setEditing] = useState(null) // the chore open in the dialog
-  const [proving, setProving] = useState(null) // { chore, day } open in the photo dialog
+  const [proving, setProving] = useState(null) // { chore, day, id } open in the photo dialog
+  const [showHistory, setShowHistory] = useState(false)
+  const [signedOut, setSignedOut] = useState(false)
   const [showPeople, setShowPeople] = useState(false)
 
   const load = useCallback(async () => {
-    const next = await getBoard(isoDay(weekOf(new Date())[0]))
+    let next
+    try {
+      next = await getBoard(isoDay(weekOf(new Date())[0]))
+    } catch (e) {
+      if (e.status !== 401) throw e
+      setBoard(null)
+      setSignedOut(true)
+      return
+    }
     setBoard(next)
+    setSignedOut(false)
     setError('')
     setWho((w) => (next.people.some((p) => p.id === w) ? w : null))
   }, [])
@@ -36,6 +50,7 @@ export default function App() {
     return () => document.removeEventListener('visibilitychange', refresh)
   }, [load])
 
+  if (signedOut) return <SignIn onSignedIn={load} />
   if (!board) {
     return (
       <main className="fridge">
@@ -47,16 +62,39 @@ export default function App() {
   }
 
   const { people } = board
+  const me = people.find((p) => p.id === board.me)
+  const toCheck = me.is_approver
+    ? board.proofs.filter((p) => p.status === 'waiting' && p.person_id !== me.id)
+    : []
+  const sentBack = board.proofs.filter(
+    (p) => p.status === 'returned' && p.person_id === me.id && p.chore_id !== null,
+  )
   const chores = who === null ? board.chores : board.chores.filter((c) => c.person_id === who)
   const today = isoDay(now)
   const proofFor = (chore, day) =>
     board.proofs.find((p) => p.chore_id === chore.id && p.day === day)
+  // A proof keeps its own title and points, in case its chore was edited or deleted.
+  const openProof = (p) =>
+    setProving({ chore: { id: p.chore_id, title: p.title, points: p.points }, day: p.day, id: p.id })
+  async function leave() {
+    try {
+      await signOut()
+      await load()
+    } catch (e) {
+      setError(e.message)
+    }
+  }
   const newChore = { title: '', points: 10, days: [weekdayOf(now)], person_id: who ?? people[0].id }
 
   return (
     <main className="fridge">
       <header className="top">
-        <h1>Chore chart</h1>
+        <div>
+          <h1>Chore chart</h1>
+          <p>
+            Signed in as {me.name}. <button className="quiet" onClick={leave}>Sign out</button>
+          </p>
+        </div>
         <nav aria-label="Whose chores to show">
           <button aria-pressed={who === null} onClick={() => setWho(null)}>Everyone</button>
           {people.map((p) => (
@@ -71,13 +109,22 @@ export default function App() {
       {error && <p className="error" role="alert">{error}</p>}
 
       <div className="door">
-        <Today
-          now={now}
-          people={people}
-          chores={chores.filter((c) => c.days.includes(weekdayOf(now)))}
-          proofOf={(c) => proofFor(c, today)}
-          onOpen={(chore) => setProving({ chore, day: today })}
-        />
+        <div className="notes">
+          <ProofNote title="To check" proofs={toCheck} people={people} onOpen={openProof} />
+          <ProofNote title="Sent back" proofs={sentBack} people={people} onOpen={openProof} />
+          <Today
+            now={now}
+            people={people}
+            chores={chores.filter((c) => c.days.includes(weekdayOf(now)))}
+            proofOf={(c) => proofFor(c, today)}
+            onOpen={(chore) => setProving({ chore, day: today })}
+          />
+          <Points
+            people={people}
+            balances={board.balances}
+            onHistory={() => setShowHistory(true)}
+          />
+        </div>
         <WeekChart
           now={now}
           people={people}
@@ -103,15 +150,21 @@ export default function App() {
       {proving && (
         <ProofDialog
           {...proving}
-          proof={proofFor(proving.chore, proving.day)}
+          proof={
+            proving.id
+              ? board.proofs.find((p) => p.id === proving.id)
+              : proofFor(proving.chore, proving.day)
+          }
+          me={me}
           people={people}
-          canAdd={proving.day === today}
+          isToday={proving.day === today}
           onClose={() => setProving(null)}
           onSaved={load}
         />
       )}
+      {showHistory && <HistoryDialog people={people} onClose={() => setShowHistory(false)} />}
       {showPeople && (
-        <PeopleDialog people={people} onClose={() => setShowPeople(false)} onSaved={load} />
+        <PeopleDialog people={people} me={me} onClose={() => setShowPeople(false)} onSaved={load} />
       )}
     </main>
   )

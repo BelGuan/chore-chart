@@ -1,6 +1,8 @@
 import { photoUrl } from './api.js'
-import Magnet from './Magnet.jsx'
+import Magnet, { Star } from './Magnet.jsx'
 import { DAYS, isoDay, weekdayOf, weekOf } from './week.js'
+
+const STATUS = { waiting: 'waiting for approval', approved: 'approved', returned: 'sent back' }
 
 export default function WeekChart({ now, chores, people, proofFor, onOpen, onOpenProof, onAdd }) {
   const today = weekdayOf(now)
@@ -44,11 +46,15 @@ export default function WeekChart({ now, chores, people, proofFor, onOpen, onOpe
                     <td key={day} className={i === today ? 'now' : ''}>
                       {proof && proof.status !== 'started' ? (
                         <button
-                          className="pinned"
+                          className={`pinned ${proof.status}`}
                           onClick={() => onOpenProof(c, day)}
-                          aria-label={`${c.title}, ${DAYS[i]}: see the photos, waiting for approval`}
+                          aria-label={`${c.title}, ${DAYS[i]}: see the photos, ${STATUS[proof.status]}`}
                         >
-                          <Magnet people={people} personId={proof.person_id} size={12} />
+                          {proof.status === 'approved' ? (
+                            <Star />
+                          ) : (
+                            <Magnet people={people} personId={proof.person_id} size={12} />
+                          )}
                           <img src={photoUrl(proof.after)} alt="" />
                         </button>
                       ) : (

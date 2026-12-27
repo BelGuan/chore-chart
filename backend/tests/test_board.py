@@ -35,12 +35,10 @@ def test_rejects_unknown_person(api):
     assert api.post("/api/chores", json=chore(person_id=999)).status_code == 404
 
 
-def test_removing_a_person_keeps_their_chores(api):
-    board = api.get(BOARD).json()
-    me = board["people"][0]["id"]
-    assert api.delete(f"/api/people/{me}").status_code == 204
-    after = api.get(BOARD).json()
+def test_removing_a_person_keeps_their_chores(boss):
+    board = boss.get(BOARD).json()
+    assert boss.delete("/api/people/1").status_code == 204
+    after = boss.get(BOARD).json()
     assert len(after["chores"]) == len(board["chores"])
     assert all(c["person_id"] is None for c in after["chores"])
-    last = after["people"][0]["id"]
-    assert api.delete(f"/api/people/{last}").status_code == 409
+    assert boss.delete("/api/people/2").status_code == 409  # yourself

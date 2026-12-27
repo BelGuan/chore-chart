@@ -1,6 +1,6 @@
 # Chore chart
 
-A chore chart for a shared home: a weekly schedule with before and after photos as proof. Points and rewards come next. See [PROMPTS.md](PROMPTS.md) for how it is built and what comes next.
+A chore chart for a shared home: a weekly schedule, before and after photos as proof, and points once an approver says yes. Rewards come next. See [PROMPTS.md](PROMPTS.md) for how it is built and what comes next.
 
 React + Vite in `src/`, FastAPI + SQLite in `backend/`.
 
@@ -14,6 +14,10 @@ React + Vite in `src/`, FastAPI + SQLite in `backend/`.
     npm run dev
 
 Open http://localhost:5190. After changing backend code, stop it with Ctrl+C and run it again. Run the backend tests with `npm run test:api`.
+
+## Signing in
+
+Pick your name and choose a PIN the first time. An approver can reset someone's PIN under **Edit people**. If the only approver forgets theirs, run `npm run reset-pin -- "Name"` on the computer that runs the site.
 
 ## Your data stays private
 

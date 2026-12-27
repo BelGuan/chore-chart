@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, datetime
 
 from sqlalchemy import ForeignKey, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
@@ -11,6 +11,25 @@ class Person(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(String(40))
+    is_approver: Mapped[bool] = mapped_column(default=False)
+    # Scrambled, never the PIN itself. Empty until they first sign in.
+    pin_hash: Mapped[str | None] = mapped_column(String(200))
+    wrong_pins: Mapped[int] = mapped_column(default=0)
+    locked_until: Mapped[float] = mapped_column(default=0)
+
+    @property
+    def has_pin(self) -> bool:
+        return self.pin_hash is not None
+
+
+class Login(Base):
+    """One signed-in browser."""
+
+    __tablename__ = "logins"
+
+    fingerprint: Mapped[str] = mapped_column(String(64), primary_key=True)
+    person_id: Mapped[int] = mapped_column(ForeignKey("people.id", ondelete="CASCADE"))
+    expires: Mapped[float]
 
 
 class Chore(Base):
@@ -44,5 +63,11 @@ class Proof(Base):
     # Photo file names in the uploads folder.
     before: Mapped[str | None] = mapped_column(String(40))
     after: Mapped[str | None] = mapped_column(String(40))
-    # "started" while photos are being added, then "waiting" for approval.
+    # started -> waiting -> approved, or returned (sent back) -> waiting again
     status: Mapped[str] = mapped_column(String(10), default="started")
+    # Why it was sent back.
+    note: Mapped[str | None] = mapped_column(String(300))
+    decided_by_id: Mapped[int | None] = mapped_column(
+        ForeignKey("people.id", ondelete="SET NULL")
+    )
+    decided_at: Mapped[datetime | None]

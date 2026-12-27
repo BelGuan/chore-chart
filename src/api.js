@@ -13,9 +13,11 @@ async function send(method, path, body) {
   }
   if (!res.ok) {
     const { detail } = await res.json().catch(() => ({}))
-    throw new Error(
+    const error = new Error(
       typeof detail === 'string' ? detail : "That didn't save. Check the details and try again.",
     )
+    error.status = res.status // 401 means "not signed in"
+    throw error
   }
   return res.status === 204 ? null : res.json()
 }
@@ -24,8 +26,11 @@ export const getBoard = (monday) => send('GET', `/board?start=${monday}`)
 export const saveChore = ({ id, ...chore }) =>
   id ? send('PUT', `/chores/${id}`, chore) : send('POST', '/chores', chore)
 export const deleteChore = (id) => send('DELETE', `/chores/${id}`)
-export const savePerson = ({ id, name }) =>
-  id ? send('PUT', `/people/${id}`, { name }) : send('POST', '/people', { name })
+export const savePerson = ({ id, name, is_approver }) =>
+  id
+    ? send('PUT', `/people/${id}`, { name, is_approver })
+    : send('POST', '/people', { name, is_approver })
+export const resetPin = (id) => send('DELETE', `/people/${id}/pin`)
 export const deletePerson = (id) => send('DELETE', `/people/${id}`)
 
 export function uploadPhoto(choreId, day, slot, blob) {
@@ -33,6 +38,13 @@ export function uploadPhoto(choreId, day, slot, blob) {
   form.append('photo', blob, `${slot}.jpg`)
   return send('PUT', `/chores/${choreId}/proof/${day}/${slot}`, form)
 }
-export const sendProof = (choreId, day, personId) =>
-  send('POST', `/chores/${choreId}/proof/${day}/send`, { person_id: personId })
+export const sendProof = (choreId, day) => send('POST', `/chores/${choreId}/proof/${day}/send`)
+export const approveProof = (id) => send('POST', `/proofs/${id}/approve`)
+export const sendBack = (id, note) => send('POST', `/proofs/${id}/return`, { note })
+export const getHistory = () => send('GET', '/history')
 export const photoUrl = (name) => `/api/photos/${name}`
+
+export const getNames = () => send('GET', '/signin')
+export const signIn = (person, pin) =>
+  send('POST', '/signin', { person_id: person.id, pin, choosing: !person.has_pin })
+export const signOut = () => send('POST', '/signout')

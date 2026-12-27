@@ -15,11 +15,28 @@ def _name(limit: int):
 
 class PersonIn(BaseModel):
     name: _name(40)
+    is_approver: bool = False
 
 
 class PersonOut(PersonIn):
     model_config = ConfigDict(from_attributes=True)
     id: int
+    has_pin: bool
+
+
+class SignInName(BaseModel):
+    """All that someone who isn't signed in can see."""
+
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    name: str
+    has_pin: bool
+
+
+class SignIn(BaseModel):
+    person_id: int
+    pin: str = Field(pattern=r"^[0-9]{4,8}$")
+    choosing: bool = False  # true when setting a PIN for the first time
 
 
 class ChoreIn(BaseModel):
@@ -45,8 +62,8 @@ class ChoreOut(ChoreIn):
         return [int(d) for d in days] if isinstance(days, str) else days
 
 
-class ProofSend(BaseModel):
-    person_id: int
+class SendBack(BaseModel):
+    note: _name(300)
 
 
 class ProofOut(BaseModel):
@@ -55,13 +72,18 @@ class ProofOut(BaseModel):
     chore_id: int | None
     person_id: int | None
     day: date
+    title: str
     points: int
     before: str | None
     after: str | None
     status: str
+    note: str | None
+    decided_by_id: int | None
 
 
 class Board(BaseModel):
+    me: int
+    balances: dict[int, int]  # person id -> points
     people: list[PersonOut]
     chores: list[ChoreOut]
     proofs: list[ProofOut]

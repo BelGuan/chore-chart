@@ -1,0 +1,34 @@
+"""Adds columns that newer versions need to a database made by an older one."""
+from sqlalchemy import inspect, text
+
+NEW_COLUMNS = {
+    "people": {
+        "pin_hash": "VARCHAR(200)",
+        "is_approver": "BOOLEAN NOT NULL DEFAULT 0",
+        "wrong_pins": "INTEGER NOT NULL DEFAULT 0",
+        "locked_until": "FLOAT NOT NULL DEFAULT 0",
+    },
+    "proofs": {
+        "note": "VARCHAR(300)",
+        "decided_by_id": "INTEGER REFERENCES people (id) ON DELETE SET NULL",
+        "decided_at": "DATETIME",
+    },
+}
+
+
+def upgrade(engine):
+    tables = inspect(engine)
+    with engine.begin() as db:
+        for table, columns in NEW_COLUMNS.items():
+            existing = {c["name"] for c in tables.get_columns(table)}
+            for name, kind in columns.items():
+                if name not in existing:
+                    db.execute(text(f"ALTER TABLE {table} ADD COLUMN {name} {kind}"))
+        # Someone has to be able to approve. Default to the second person on the list.
+        db.execute(
+            text(
+                "UPDATE people SET is_approver = 1 "
+                "WHERE id = (SELECT id FROM people ORDER BY id LIMIT 1 OFFSET 1) "
+                "AND NOT EXISTS (SELECT 1 FROM people WHERE is_approver)"
+            )
+        )

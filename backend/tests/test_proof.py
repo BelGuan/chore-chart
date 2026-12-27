@@ -37,24 +37,18 @@ def upload(api, chore, slot, data=None, day=TODAY):
     return api.put(url(chore, slot, day), files={"photo": ("p.jpg", data or jpeg())})
 
 
-def person(api):
-    return api.get(f"/api/board?start={TODAY}").json()["people"][0]["id"]
-
-
 def test_before_then_after_then_send(api, chore):
     first = upload(api, chore, "before").json()
     assert (first["status"], first["after"]) == ("started", None)
-    me = {"person_id": person(api)}
-    assert api.post(url(chore, "send"), json=me).status_code == 409  # no after yet
+    assert api.post(url(chore, "send")).status_code == 409  # no after yet
 
     upload(api, chore, "after")
-    assert api.post(url(chore, "send"), json={"person_id": 999}).status_code == 404
-    sent = api.post(url(chore, "send"), json=me).json()
-    assert (sent["status"], sent["points"]) == ("waiting", 15)
+    sent = api.post(url(chore, "send")).json()
+    assert (sent["status"], sent["points"], sent["person_id"]) == ("waiting", 15, 1)
 
     # locked once sent
     assert upload(api, chore, "after").status_code == 409
-    assert api.post(url(chore, "send"), json=me).status_code == 409
+    assert api.post(url(chore, "send")).status_code == 409
 
 
 def test_board_shows_only_that_weeks_proofs(api, chore):

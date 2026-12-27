@@ -2,15 +2,18 @@ import Magnet from './Magnet.jsx'
 
 export default function Today({ now, chores, people, proofOf, onOpen }) {
   const nameOf = (id) => people.find((p) => p.id === id)?.name ?? 'Anyone'
-  const isSent = (c) => proofOf(c)?.status === 'waiting'
+  const statusOf = (c) => proofOf(c)?.status
+  const isSent = (c) => ['waiting', 'approved'].includes(statusOf(c))
   const add = (list, points) => list.reduce((sum, c) => sum + points(c), 0)
   const left = add(chores.filter((c) => !isSent(c)), (c) => c.points)
-  const waiting = add(chores.filter(isSent), (c) => proofOf(c).points)
+  const waiting = add(chores.filter((c) => statusOf(c) === 'waiting'), (c) => proofOf(c).points)
 
   function progress(c) {
     const proof = proofOf(c)
     if (!proof) return 'Add photos'
-    if (isSent(c)) return 'Waiting for approval'
+    if (proof.status === 'approved') return 'Approved'
+    if (proof.status === 'waiting') return 'Waiting for approval'
+    if (proof.status === 'returned') return 'Sent back'
     if (proof.before && proof.after) return 'Ready to send'
     return proof.before ? 'Needs the after photo' : 'Needs the before photo'
   }

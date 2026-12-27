@@ -20,11 +20,13 @@ Where to look: `backend/app/models.py` (what is stored), `backend/app/main.py` (
 
 Where to look: `src/ProofDialog.jsx` (the photo screen), `src/shrink.js` (makes photos small on the phone), `backend/app/photos.py` (saves them), and the "photo proof" part of `backend/app/main.py`.
 
-## 3. Approval and points (next)
+## 3. Approval and points (built)
 
-> Give each person a PIN. An approver sees the before and after photos side by side and approves them or sends them back with a note. Points are added only on approval, and nobody can approve their own chores. Show each balance and a history.
+> Give each person a PIN. An approver sees the before and after photos side by side and approves them or sends them back with a note. Points are added only on approval, and nobody can approve their own chores. Show each balance and a history. Nothing on the site is visible without signing in, except the names on the sign-in page. Store PINs scrambled and lock a name after 5 wrong tries.
 
-## 4. Rewards (planned)
+Where to look: `backend/app/auth.py` (PINs and signing in), the "approval" part of `backend/app/main.py`, `src/SignIn.jsx`, `src/ProofDialog.jsx` and `src/Points.jsx`. `backend/app/upgrade.py` adds the new columns to a database made in an earlier step.
+
+## 4. Rewards (next)
 
 > Let people offer rewards with a point price, such as buying a meal. Others can redeem one if they have enough points. The person offering it sees what they owe and marks it as given.
 

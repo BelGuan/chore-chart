@@ -13,8 +13,29 @@ from app.db import Base, engine
 from app.main import app
 
 
+def sign_in(client, person_id, pin="1234", choosing=True):
+    body = {"person_id": person_id, "pin": pin, "choosing": choosing}
+    return client.post("/api/signin", json=body)
+
+
 @pytest.fixture
-def api():
+def visitor():
+    """Someone who has not signed in."""
     Base.metadata.drop_all(engine)
     with TestClient(app) as client:
         yield client
+
+
+@pytest.fixture
+def api(visitor):
+    """Signed in as person 1, who can't approve."""
+    assert sign_in(visitor, 1).status_code == 204
+    return visitor
+
+
+@pytest.fixture
+def boss(api):
+    """A second browser, signed in as person 2, the approver."""
+    client = TestClient(app)
+    assert sign_in(client, 2).status_code == 204
+    return client
