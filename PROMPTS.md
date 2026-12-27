@@ -1,0 +1,31 @@
+# Prompts
+
+How this site is built, one step at a time. Each step is reviewed before it is pushed.
+
+## The idea
+
+> Make a website for chores in a shared home, to motivate people to do them. Make a schedule, let people upload photos as proof of what they cleaned and the result, and give them points they can redeem for rewards from someone else in the home, like a meal. Check in after each main step.
+
+The prompts below split that into steps. Each one could be pasted on its own to build that step.
+
+## 1. Schedule (built)
+
+> Build a chore chart website with React + Vite and a FastAPI + SQLite backend. A chore has a name, points, the weekdays it repeats on, and a person (or anyone). Show today's chores and a Monday to Sunday grid. Let me add, edit and delete chores and people. It should look like a paper chart on a fridge door, with one magnet colour per person, and work on a phone. Add a starter week and backend tests. Use placeholder names in the code; real names stay in the local database.
+
+Where to look: `backend/app/models.py` (what is stored), `backend/app/main.py` (the API), `src/App.jsx` (the page).
+
+## 2. Photo proof (next)
+
+> When I tap a chore that is due today, let me take or upload a "before" photo and an "after" photo, then send it in. Shrink photos on the phone and strip their location data before uploading. Mark the chore as waiting for approval on the chart. Keep photos out of git.
+
+## 3. Approval and points (planned)
+
+> Give each person a PIN. An approver sees the before and after photos side by side and approves them or sends them back with a note. Points are added only on approval, and nobody can approve their own chores. Show each balance and a history.
+
+## 4. Rewards (planned)
+
+> Let people offer rewards with a point price, such as buying a meal. Others can redeem one if they have enough points. The person offering it sees what they owe and marks it as given.
+
+## 5. Put it online (planned)
+
+> Deploy it so everyone in the home can open it on their phone, with the database and photos on storage that survives restarts. Names, chores and photos must be visible only after signing in.

@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.venv/
+__pycache__/
+.pytest_cache/
+.env
+# your household's data and proof photos never go to GitHub
+*.db
+uploads/
