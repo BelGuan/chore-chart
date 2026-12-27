@@ -1,4 +1,5 @@
 """The shapes of data the API accepts and returns."""
+from datetime import date
 from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
@@ -44,6 +45,23 @@ class ChoreOut(ChoreIn):
         return [int(d) for d in days] if isinstance(days, str) else days
 
 
+class ProofSend(BaseModel):
+    person_id: int
+
+
+class ProofOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    chore_id: int | None
+    person_id: int | None
+    day: date
+    points: int
+    before: str | None
+    after: str | None
+    status: str
+
+
 class Board(BaseModel):
     people: list[PersonOut]
     chores: list[ChoreOut]
+    proofs: list[ProofOut]

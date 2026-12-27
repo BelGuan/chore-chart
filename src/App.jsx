@@ -3,9 +3,10 @@ import { getBoard } from './api.js'
 import ChoreDialog from './ChoreDialog.jsx'
 import Magnet from './Magnet.jsx'
 import PeopleDialog from './PeopleDialog.jsx'
+import ProofDialog from './ProofDialog.jsx'
 import Today from './Today.jsx'
 import WeekChart from './WeekChart.jsx'
-import { weekdayOf } from './week.js'
+import { isoDay, weekdayOf, weekOf } from './week.js'
 
 export default function App() {
   const [board, setBoard] = useState(null)
@@ -13,10 +14,11 @@ export default function App() {
   const [now, setNow] = useState(() => new Date())
   const [who, setWho] = useState(null) // null shows everyone
   const [editing, setEditing] = useState(null) // the chore open in the dialog
+  const [proving, setProving] = useState(null) // { chore, day } open in the photo dialog
   const [showPeople, setShowPeople] = useState(false)
 
   const load = useCallback(async () => {
-    const next = await getBoard()
+    const next = await getBoard(isoDay(weekOf(new Date())[0]))
     setBoard(next)
     setError('')
     setWho((w) => (next.people.some((p) => p.id === w) ? w : null))
@@ -46,6 +48,9 @@ export default function App() {
 
   const { people } = board
   const chores = who === null ? board.chores : board.chores.filter((c) => c.person_id === who)
+  const today = isoDay(now)
+  const proofFor = (chore, day) =>
+    board.proofs.find((p) => p.chore_id === chore.id && p.day === day)
   const newChore = { title: '', points: 10, days: [weekdayOf(now)], person_id: who ?? people[0].id }
 
   return (
@@ -70,13 +75,16 @@ export default function App() {
           now={now}
           people={people}
           chores={chores.filter((c) => c.days.includes(weekdayOf(now)))}
-          onOpen={setEditing}
+          proofOf={(c) => proofFor(c, today)}
+          onOpen={(chore) => setProving({ chore, day: today })}
         />
         <WeekChart
           now={now}
           people={people}
           chores={chores}
+          proofFor={proofFor}
           onOpen={setEditing}
+          onOpenProof={(chore, day) => setProving({ chore, day })}
           onAdd={() => setEditing(newChore)}
         />
       </div>
@@ -90,6 +98,16 @@ export default function App() {
             await load()
             setEditing(null)
           }}
+        />
+      )}
+      {proving && (
+        <ProofDialog
+          {...proving}
+          proof={proofFor(proving.chore, proving.day)}
+          people={people}
+          canAdd={proving.day === today}
+          onClose={() => setProving(null)}
+          onSaved={load}
         />
       )}
       {showPeople && (

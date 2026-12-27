@@ -1,20 +1,6 @@
-import os
-import tempfile
-
-os.environ["DATABASE_URL"] = f"sqlite:///{tempfile.mkdtemp()}/test.db"
-
 import pytest
-from fastapi.testclient import TestClient
 
-from app.db import Base, engine
-from app.main import app
-
-
-@pytest.fixture
-def api():
-    Base.metadata.drop_all(engine)
-    with TestClient(app) as client:
-        yield client
+BOARD = "/api/board?start=2026-01-05"
 
 
 def chore(**changes):
@@ -22,7 +8,7 @@ def chore(**changes):
 
 
 def test_starts_with_a_week_of_chores(api):
-    board = api.get("/api/board").json()
+    board = api.get(BOARD).json()
     assert board["people"][0]["name"] == "Person 1"
     assert {d for c in board["chores"] for d in c["days"]} == set(range(7))
 
@@ -50,10 +36,10 @@ def test_rejects_unknown_person(api):
 
 
 def test_removing_a_person_keeps_their_chores(api):
-    board = api.get("/api/board").json()
+    board = api.get(BOARD).json()
     me = board["people"][0]["id"]
     assert api.delete(f"/api/people/{me}").status_code == 204
-    after = api.get("/api/board").json()
+    after = api.get(BOARD).json()
     assert len(after["chores"]) == len(board["chores"])
     assert all(c["person_id"] is None for c in after["chores"])
     last = after["people"][0]["id"]

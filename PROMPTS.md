@@ -14,11 +14,13 @@ The prompts below split that into steps. Each one could be pasted on its own to 
 
 Where to look: `backend/app/models.py` (what is stored), `backend/app/main.py` (the API), `src/App.jsx` (the page).
 
-## 2. Photo proof (next)
+## 2. Photo proof (built)
 
-> When I tap a chore that is due today, let me take or upload a "before" photo and an "after" photo, then send it in. Shrink photos on the phone and strip their location data before uploading. Mark the chore as waiting for approval on the chart. Keep photos out of git.
+> When I tap a chore that is due today, let me take or upload a "before" photo and an "after" photo, then send it in. Shrink photos on the phone and strip their location data before uploading. Mark the chore as waiting for approval on the chart. Save the before photo on its own, because the cleaning happens in between. Keep photos out of git.
 
-## 3. Approval and points (planned)
+Where to look: `src/ProofDialog.jsx` (the photo screen), `src/shrink.js` (makes photos small on the phone), `backend/app/photos.py` (saves them), and the "photo proof" part of `backend/app/main.py`.
+
+## 3. Approval and points (next)
 
 > Give each person a PIN. An approver sees the before and after photos side by side and approves them or sends them back with a note. Points are added only on approval, and nobody can approve their own chores. Show each balance and a history.
 

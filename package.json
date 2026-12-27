@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "concurrently -k -n api,web -c magenta,cyan \"npm:dev:api\" \"npm:dev:web\"",
     "dev:web": "vite",
-    "dev:api": "cd backend && .venv\\Scripts\\python.exe -m uvicorn app.main:app --reload --reload-dir app --port 8010",
+    "dev:api": "cd backend && .venv\\Scripts\\python.exe -m uvicorn app.main:app --port 8010",
     "build": "vite build",
     "test:api": "cd backend && .venv\\Scripts\\python.exe -m pytest -q"
   },

@@ -1,7 +1,8 @@
+import { photoUrl } from './api.js'
 import Magnet from './Magnet.jsx'
-import { DAYS, weekdayOf, weekOf } from './week.js'
+import { DAYS, isoDay, weekdayOf, weekOf } from './week.js'
 
-export default function WeekChart({ now, chores, people, onOpen, onAdd }) {
+export default function WeekChart({ now, chores, people, proofFor, onOpen, onOpenProof, onAdd }) {
   const today = weekdayOf(now)
 
   return (
@@ -36,16 +37,31 @@ export default function WeekChart({ now, chores, people, onOpen, onAdd }) {
                     </span>
                   </button>
                 </th>
-                {DAYS.map((day, i) => (
-                  <td key={day} className={i === today ? 'now' : ''}>
-                    {c.days.includes(i) && (
-                      <>
-                        <Magnet people={people} personId={c.person_id} size={22} />
-                        <span className="sr">Due</span>
-                      </>
-                    )}
-                  </td>
-                ))}
+                {weekOf(now).map((date, i) => {
+                  const day = isoDay(date)
+                  const proof = proofFor(c, day)
+                  return (
+                    <td key={day} className={i === today ? 'now' : ''}>
+                      {proof && proof.status !== 'started' ? (
+                        <button
+                          className="pinned"
+                          onClick={() => onOpenProof(c, day)}
+                          aria-label={`${c.title}, ${DAYS[i]}: see the photos, waiting for approval`}
+                        >
+                          <Magnet people={people} personId={proof.person_id} size={12} />
+                          <img src={photoUrl(proof.after)} alt="" />
+                        </button>
+                      ) : (
+                        c.days.includes(i) && (
+                          <>
+                            <Magnet people={people} personId={c.person_id} size={22} />
+                            <span className="sr">Due</span>
+                          </>
+                        )
+                      )}
+                    </td>
+                  )
+                })}
               </tr>
             ))}
           </tbody>

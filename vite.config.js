@@ -7,6 +7,6 @@ export default defineConfig({
     port: 5190,
     strictPort: true,
     // The page calls /api/...; Vite passes those calls on to FastAPI.
-    proxy: { '/api': 'http://127.0.0.1:8010' },
+    proxy: { '/api': process.env.API_URL ?? 'http://127.0.0.1:8010' },
   },
 })
