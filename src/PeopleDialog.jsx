@@ -108,7 +108,7 @@ export default function PeopleDialog({ people, me, onClose, onSaved }) {
       {error && <p className="error" role="alert">{error}</p>}
       <p className="hint">
         {me.is_admin
-          ? 'Admins give chores to other people, check photos and manage this list. They can’t approve their own chores. If you remove someone, their points go too, and their chores stay for anyone to do.'
+          ? 'Admins add and change chores, check photos and manage this list. They can’t approve their own chores. If you remove someone, their points go too, and their chores stay for anyone to do.'
           : 'You can change your own name. An admin can add or remove people.'}
       </p>
     </Dialog>

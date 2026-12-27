@@ -54,7 +54,6 @@ class ChoreIn(BaseModel):
 class ChoreOut(ChoreIn):
     model_config = ConfigDict(from_attributes=True)
     id: int
-    added_by_id: int | None
 
     @field_validator("days", mode="before")
     @classmethod
@@ -75,8 +74,7 @@ class ProofOut(BaseModel):
     day: date
     title: str
     points: int
-    before: str | None
-    after: str | None
+    photo: str | None
     status: str
     note: str | None
     decided_by_id: int | None

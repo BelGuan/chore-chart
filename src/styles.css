@@ -64,6 +64,7 @@ nav button[aria-current] { background: var(--ink); color: #fff; font-weight: 700
 .chart { padding: 1.4rem 1.25rem 0.75rem; }
 .chart header, .rewards header, dialog header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; }
 .chart h2 { margin-bottom: 0.75rem; }
+.chart .hint { margin: -0.5rem 0 0.75rem; }
 .who th { padding: 1.1rem 0 0.35rem; font-weight: 700; font-size: 1.0625rem; }
 tbody .who > * { border-top: 2px solid var(--ink); }
 .add td { text-align: left; border-left: 0; }
@@ -117,15 +118,11 @@ dialog footer { display: flex; align-items: center; justify-content: space-betwe
 .how { padding: 1.4rem 1.25rem; }
 .how ol { margin: 0.6rem 0 0; padding-left: 1.3rem; }
 .how li { padding: 0.15rem 0; }
-.shots { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
-.shot { margin: 0; min-width: 0; }
-.shot::before { content: none; }
-.shot img, .shot.blank::before { display: block; width: 100%; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 2px; }
-.shot.blank::before { content: ''; border: 2px dashed #8b9a9c; }
-.shot figcaption { margin-top: 0.4rem; font-weight: 700; }
-.pick { position: relative; margin-top: 0.3rem; }
+.shot img { display: block; width: 100%; max-height: 50dvh; object-fit: contain; background: #eef3f2; border-radius: 2px; }
+.pick { position: relative; }
 .pick input { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; opacity: 0; cursor: pointer; }
 .pick span { display: grid; place-items: center; min-height: 44px; border: 1.5px solid var(--ink); border-radius: 6px; }
+.pick.first span { min-height: 120px; border: 2px dashed #8b9a9c; }
 .pick:hover span { background: var(--marker); }
 .pick input:focus-visible + span { outline: 3px solid #2f62b5; outline-offset: 2px; }
 .pick input:disabled + span { opacity: 0.5; }

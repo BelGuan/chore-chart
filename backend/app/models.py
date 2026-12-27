@@ -46,14 +46,10 @@ class Chore(Base):
     person_id: Mapped[int | None] = mapped_column(
         ForeignKey("people.id", ondelete="SET NULL")
     )
-    # Who put it on the chart. Empty for the starter week.
-    added_by_id: Mapped[int | None] = mapped_column(
-        ForeignKey("people.id", ondelete="SET NULL")
-    )
 
 
 class Proof(Base):
-    """Before and after photos for one chore on one day."""
+    """A photo of the result, for one chore on one day."""
 
     __tablename__ = "proofs"
     __table_args__ = (UniqueConstraint("chore_id", "day"),)
@@ -66,9 +62,9 @@ class Proof(Base):
     # Copied from the chore, so later edits don't change what was agreed.
     title: Mapped[str] = mapped_column(String(80))
     points: Mapped[int]
-    # Photo file names in the uploads folder.
-    before: Mapped[str | None] = mapped_column(String(40))
-    after: Mapped[str | None] = mapped_column(String(40))
+    # Its file name in the uploads folder. (The column kept its first name, from when
+    # there was a "before" photo too.)
+    photo: Mapped[str] = mapped_column("after", String(40))
     # started -> waiting -> approved, or returned (sent back) -> waiting again
     status: Mapped[str] = mapped_column(String(10), default="started")
     # Why it was sent back.

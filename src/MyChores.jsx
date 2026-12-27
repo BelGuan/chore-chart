@@ -36,7 +36,7 @@ export default function MyChores({
           <p className="balance"><b>{balance}</b> points</p>
         </header>
         {todays.length === 0 ? (
-          <p>{nextUp(mine, now)}</p>
+          <p>{nextUp(mine, now, me)}</p>
         ) : (
           <ul>
             {todays.map((c) => (
@@ -58,8 +58,7 @@ export default function MyChores({
         <section className="paper how" aria-labelledby="how">
           <h2 id="how">How it works</h2>
           <ol>
-            <li>Take a photo of the mess.</li>
-            <li>Clean it.</li>
+            <li>Do the chore.</li>
             <li>Take a photo of the result and send it in.</li>
             <li>An admin checks it and you get points to spend on rewards.</li>
           </ol>
@@ -74,12 +73,11 @@ function ChoreRow({ chore, proof, people, me, onOpen }) {
   const byOther = proof?.person_id && proof.person_id !== me.id
   const who = byOther && people.find((p) => p.id === proof.person_id)?.name
 
-  let label = 'Add photos'
+  let label = 'Add photo'
   if (status === 'approved') label = 'Done'
   else if (status === 'waiting') label = 'Being checked'
   else if (status === 'returned') label = byOther ? 'Sent back' : 'Fix it'
-  else if (proof?.before && proof.after) label = 'Send it in'
-  else if (proof?.before) label = 'Add after photo'
+  else if (proof?.photo) label = 'Send it in'
   const finished = status === 'approved' || status === 'waiting' || byOther
 
   return (
@@ -98,11 +96,13 @@ function ChoreRow({ chore, proof, people, me, onOpen }) {
   )
 }
 
-function nextUp(chores, now) {
+function nextUp(chores, now, me) {
   for (let ahead = 1; ahead <= 7; ahead++) {
     const day = (weekdayOf(now) + ahead) % 7
     const chore = chores.find((c) => c.days.includes(day))
     if (chore) return `Nothing for you today. Next: ${chore.title}, ${ahead === 1 ? 'tomorrow' : DAYS[day]}.`
   }
-  return 'You have no chores yet. You can add one under This week.'
+  return me.is_admin
+    ? 'You have no chores yet. You can add some under This week.'
+    : 'You have no chores yet. An admin can give you some.'
 }

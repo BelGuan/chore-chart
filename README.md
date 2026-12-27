@@ -1,6 +1,6 @@
 # Chore chart
 
-A chore chart for a shared home: a weekly schedule, before and after photos as proof, points once an admin says yes, and rewards to spend them on. See [PROMPTS.md](PROMPTS.md) for how it is built and what comes next.
+A chore chart for a shared home: a weekly schedule, a photo of the result as proof, points once an admin says yes, and rewards to spend them on. See [PROMPTS.md](PROMPTS.md) for how it is built and what comes next.
 
 React + Vite in `src/`, FastAPI + SQLite in `backend/`.
 
@@ -21,7 +21,7 @@ Pick your name and choose a PIN the first time. An admin can reset someone's PIN
 
 ## Admins
 
-Admins give chores to other people, approve photos and manage who is on the chart. Everyone else can only add chores for themselves, and can't change ones an admin gave them. The second person on the starter list is the first admin.
+Only admins can add, change or delete chores, approve photos and manage who is on the chart. The second person on the starter list is the first admin.
 
 ## Your data stays private
 

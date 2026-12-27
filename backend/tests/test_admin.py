@@ -7,31 +7,21 @@ def chore(person_id, **changes):
     return {"title": "Mop", "points": 15, "days": [0], "person_id": person_id} | changes
 
 
-@pytest.mark.parametrize("person_id", [2, None])  # someone else, or anyone
-def test_only_admins_give_chores_to_others(api, boss, person_id):
+@pytest.mark.parametrize("person_id", [1, 2, None])  # me, someone else, anyone
+def test_only_admins_add_change_and_delete_chores(api, boss, person_id):
     assert api.post("/api/chores", json=chore(person_id)).status_code == 403
-    assert boss.post("/api/chores", json=chore(person_id)).status_code == 201
-
-
-def test_people_manage_chores_they_gave_themselves(api):
-    mine = api.post("/api/chores", json=chore(1)).json()
-    url = f"/api/chores/{mine['id']}"
-    assert api.put(url, json=chore(1, points=20)).json()["points"] == 20
-    assert api.put(url, json=chore(2)).status_code == 403  # can't hand it to someone
-    assert api.delete(url).status_code == 204
-
-
-def test_people_cannot_drop_a_chore_an_admin_gave_them(api, boss):
-    given = boss.post("/api/chores", json=chore(1)).json()
-    url = f"/api/chores/{given['id']}"
-    assert api.put(url, json=chore(1, points=500)).status_code == 403
+    made = boss.post("/api/chores", json=chore(person_id))
+    assert made.status_code == 201
+    url = f"/api/chores/{made.json()['id']}"
+    assert api.put(url, json=chore(person_id, points=500)).status_code == 403
     assert api.delete(url).status_code == 403
+    assert boss.put(url, json=chore(person_id, points=20)).json()["points"] == 20
     assert boss.delete(url).status_code == 204
 
 
-def test_the_starter_week_can_be_changed_by_its_owner(api):
+def test_starter_chores_are_admin_only_too(api):
     first = board(api)["chores"][0]
-    assert api.put(f"/api/chores/{first['id']}", json=chore(1)).status_code == 200
+    assert api.delete(f"/api/chores/{first['id']}").status_code == 403
 
 
 def test_only_admins_manage_people(api, boss):

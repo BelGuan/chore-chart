@@ -20,8 +20,7 @@ def board(client):
 
 @pytest.fixture
 def sent(api, chore):  # noqa: F811
-    upload(api, chore, "before")
-    upload(api, chore, "after")
+    upload(api, chore)
     return api.post(url(chore, "send")).json()
 
 
@@ -32,7 +31,7 @@ def test_everything_needs_signing_in(visitor):
     for route in routes.routes:
         for method in route.methods - {"HEAD"}:
             path = route.path.replace("{id}", "1").replace("{day}", str(TODAY))
-            path = path.replace("{slot}", "before").replace("{name}", "x.jpg")
+            path = path.replace("{name}", "x.jpg")
             path = path.replace("{result}", "given")
             assert visitor.request(method, path).status_code == 401, (method, path)
 
@@ -75,8 +74,7 @@ def test_points_only_after_approval(api, boss, sent):
 
 
 def test_admins_cannot_approve_their_own(boss, chore):  # noqa: F811
-    upload(boss, chore, "before")
-    upload(boss, chore, "after")
+    upload(boss, chore)
     mine = boss.post(url(chore, "send")).json()
     assert boss.post(f"/api/proofs/{mine['id']}/approve").status_code == 403
 
@@ -92,8 +90,8 @@ def test_sent_back_then_fixed_on_a_later_day(api, boss, chore, sent):  # noqa: F
         db.get(Proof, sent["id"]).day = old
         db.commit()
     assert board(api)["proofs"][0]["note"] == "Missed the corner"  # still listed
-    assert upload(boss, chore, "after", day=old).status_code == 403  # not theirs
-    assert upload(api, chore, "after", day=old).status_code == 200
+    assert upload(boss, chore, day=old).status_code == 403  # not theirs
+    assert upload(api, chore, day=old).status_code == 200
     assert api.post(url(chore, "send", old)).json()["status"] == "waiting"
 
 

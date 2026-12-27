@@ -8,9 +8,6 @@ NEW_COLUMNS = {
         "wrong_pins": "INTEGER NOT NULL DEFAULT 0",
         "locked_until": "FLOAT NOT NULL DEFAULT 0",
     },
-    "chores": {
-        "added_by_id": "INTEGER REFERENCES people (id) ON DELETE SET NULL",
-    },
     "proofs": {
         "note": "VARCHAR(300)",
         "decided_by_id": "INTEGER REFERENCES people (id) ON DELETE SET NULL",

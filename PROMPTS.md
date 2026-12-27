@@ -50,6 +50,12 @@ Where to look: `check_can_change` and `write_chore` in `backend/app/main.py`, an
 
 Where to look: `src/App.jsx` (the three screens), `src/MyChores.jsx`, `src/WeekChart.jsx`, `src/Rewards.jsx`.
 
+## 4e. One photo, admin-only chores (built)
+
+> Drop the "before" photo. Finishing a chore takes one photo of the result, then "Send it in". Only admins can add, change or delete chores, including their own and other people's. Everyone still sees everyone's week.
+
+Where to look: `src/ProofDialog.jsx`, the "chores" part of `backend/app/main.py`, and `backend/tests/test_admin.py`.
+
 ## 5. Put it online (next)
 
 > Deploy it so everyone in the home can open it on their phone, with the database and photos on storage that survives restarts. Names, chores and photos must be visible only after signing in.

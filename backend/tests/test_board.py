@@ -13,22 +13,22 @@ def test_starts_with_a_week_of_chores(api):
     assert {d for c in board["chores"] for d in c["days"]} == set(range(7))
 
 
-def test_add_edit_delete_chore(api):
-    made = api.post("/api/chores", json=chore(title="  Mop  "))
+def test_add_edit_delete_chore(boss):
+    made = boss.post("/api/chores", json=chore(title="  Mop  "))
     assert made.status_code == 201
     assert made.json()["title"] == "Mop"
     assert made.json()["days"] == [0, 3]
     url = f"/api/chores/{made.json()['id']}"
-    assert api.put(url, json=chore(points=30)).json()["points"] == 30
-    assert api.delete(url).status_code == 204
-    assert api.delete(url).status_code == 404
+    assert boss.put(url, json=chore(points=30)).json()["points"] == 30
+    assert boss.delete(url).status_code == 204
+    assert boss.delete(url).status_code == 404
 
 
 @pytest.mark.parametrize(
     "bad", [{"title": "  "}, {"points": 0}, {"days": []}, {"days": [7]}]
 )
-def test_rejects_bad_chores(api, bad):
-    assert api.post("/api/chores", json=chore(**bad)).status_code == 422
+def test_rejects_bad_chores(boss, bad):
+    assert boss.post("/api/chores", json=chore(**bad)).status_code == 422
 
 
 def test_rejects_unknown_person(boss):

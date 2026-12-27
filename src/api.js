@@ -33,10 +33,10 @@ export const savePerson = ({ id, name, is_admin }) =>
 export const resetPin = (id) => send('DELETE', `/people/${id}/pin`)
 export const deletePerson = (id) => send('DELETE', `/people/${id}`)
 
-export function uploadPhoto(choreId, day, slot, blob) {
+export function uploadPhoto(choreId, day, blob) {
   const form = new FormData()
-  form.append('photo', blob, `${slot}.jpg`)
-  return send('PUT', `/chores/${choreId}/proof/${day}/${slot}`, form)
+  form.append('photo', blob, 'photo.jpg')
+  return send('PUT', `/chores/${choreId}/proof/${day}/photo`, form)
 }
 export const sendProof = (choreId, day) => send('POST', `/chores/${choreId}/proof/${day}/send`)
 export const approveProof = (id) => send('POST', `/proofs/${id}/approve`)

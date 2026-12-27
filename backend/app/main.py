@@ -141,17 +141,7 @@ def board(start: date, db: Session = Depends(get_db), me: Person = Depends(signe
 # --- chores ---------------------------------------------------------------
 
 
-def check_can_change(chore: Chore, me: Person):
-    """Admins can change any chore. Others can only change their own, and not ones an
-    admin gave them, or they could delete a chore instead of doing it."""
-    mine = chore.person_id == me.id and chore.added_by_id in (None, me.id)
-    if not (me.is_admin or mine):
-        raise HTTPException(403, "Only an admin can change this chore.")
-
-
-def write_chore(db: Session, chore: Chore, data: ChoreIn, me: Person):
-    if data.person_id != me.id and not me.is_admin:
-        raise HTTPException(403, "Only an admin can give chores to other people.")
+def write_chore(db: Session, chore: Chore, data: ChoreIn):
     if data.person_id is not None:
         find(db, Person, data.person_id)
     chore.title = data.title
@@ -163,25 +153,22 @@ def write_chore(db: Session, chore: Chore, data: ChoreIn, me: Person):
     return chore
 
 
-@api.post("/chores", response_model=ChoreOut, status_code=201)
-def add_chore(data: ChoreIn, db: Session = Depends(get_db), me: Person = Depends(signed_in)):
-    return write_chore(db, Chore(added_by_id=me.id), data, me)
+# Everyone sees every chore, but only admins add, change or delete them.
+@api.post(
+    "/chores", response_model=ChoreOut, status_code=201, dependencies=[Depends(admin)]
+)
+def add_chore(data: ChoreIn, db: Session = Depends(get_db)):
+    return write_chore(db, Chore(), data)
 
 
-@api.put("/chores/{id}", response_model=ChoreOut)
-def edit_chore(
-    id: int, data: ChoreIn, db: Session = Depends(get_db), me: Person = Depends(signed_in)
-):
-    chore = find(db, Chore, id)
-    check_can_change(chore, me)
-    return write_chore(db, chore, data, me)
+@api.put("/chores/{id}", response_model=ChoreOut, dependencies=[Depends(admin)])
+def edit_chore(id: int, data: ChoreIn, db: Session = Depends(get_db)):
+    return write_chore(db, find(db, Chore, id), data)
 
 
-@api.delete("/chores/{id}", status_code=204)
-def delete_chore(id: int, db: Session = Depends(get_db), me: Person = Depends(signed_in)):
-    chore = find(db, Chore, id)
-    check_can_change(chore, me)
-    db.delete(chore)
+@api.delete("/chores/{id}", status_code=204, dependencies=[Depends(admin)])
+def delete_chore(id: int, db: Session = Depends(get_db)):
+    db.delete(find(db, Chore, id))
     db.commit()
 
 
@@ -264,19 +251,17 @@ def open_proof(db: Session, chore_id: int, day: date, me: Person) -> Proof:
     return proof
 
 
-# "before" and "after" are saved one at a time: the cleaning happens in between.
-@api.put("/chores/{id}/proof/{day}/{slot}", response_model=ProofOut)
+@api.put("/chores/{id}/proof/{day}/photo", response_model=ProofOut)
 def add_photo(
     id: int,
     day: date,
-    slot: Literal["before", "after"],
     photo: UploadFile,
     db: Session = Depends(get_db),
     me: Person = Depends(signed_in),
 ):
     proof = open_proof(db, id, day, me)
-    old, new = getattr(proof, slot), photos.save(photo)
-    setattr(proof, slot, new)
+    old, new = proof.photo, photos.save(photo)
+    proof.photo = new
     db.add(proof)
     try:
         db.commit()
@@ -292,8 +277,8 @@ def send_proof(
     id: int, day: date, db: Session = Depends(get_db), me: Person = Depends(signed_in)
 ):
     proof = open_proof(db, id, day, me)
-    if not (proof.before and proof.after):
-        raise HTTPException(409, "Add both photos first.")
+    if not proof.photo:
+        raise HTTPException(409, "Add a photo first.")
     proof.person_id = me.id  # whoever is signed in did it, and earns the points
     proof.status = "waiting"
     db.commit()

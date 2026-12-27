@@ -12,10 +12,6 @@ export default function WeekChart({ now, people, me, chores, proofFor, onEdit, o
   const blocks = [me, ...people.filter((p) => p.id !== me.id)]
   if (me.is_admin || chores.some((c) => c.person_id === null)) blocks.push(anyone)
 
-  // The backend checks this too. Here it only decides which chores say "Edit".
-  const canEdit = (c) =>
-    me.is_admin || (c.person_id === me.id && [null, me.id].includes(c.added_by_id))
-
   function addLabel(person) {
     if (person.id === me.id) return 'Add a chore for yourself'
     return `Add a chore for ${person.id === null ? 'anyone' : person.name}`
@@ -24,6 +20,7 @@ export default function WeekChart({ now, people, me, chores, proofFor, onEdit, o
   return (
     <section className="paper chart" aria-labelledby="week">
       <h2 id="week">Everyone’s week</h2>
+      {!me.is_admin && <p className="hint">Only an admin can add, change or delete chores.</p>}
       <table>
         <thead>
           <tr>
@@ -50,7 +47,7 @@ export default function WeekChart({ now, people, me, chores, proofFor, onEdit, o
               {theirs.map((c) => (
                 <tr key={c.id}>
                   <th scope="row">
-                    {canEdit(c) ? (
+                    {me.is_admin ? (
                       <button className="line" onClick={() => onEdit(c)}>
                         <span>
                           {c.title}
@@ -79,16 +76,11 @@ export default function WeekChart({ now, people, me, chores, proofFor, onEdit, o
                   ))}
                 </tr>
               ))}
-              {(theirs.length === 0 || me.is_admin || person.id === me.id) && (
+              {(theirs.length === 0 || me.is_admin) && (
                 <tr className="add">
                   <td colSpan={8}>
-                    {theirs.length === 0 && (
-                      <span>
-                        No chores yet.{' '}
-                        {!me.is_admin && person.id !== me.id && 'Only an admin can add one here.'}
-                      </span>
-                    )}
-                    {(me.is_admin || person.id === me.id) && (
+                    {theirs.length === 0 && <span>No chores yet. </span>}
+                    {me.is_admin && (
                       <button className="quiet" onClick={() => onAdd(person.id)}>
                         {addLabel(person)}
                       </button>
@@ -111,14 +103,14 @@ function Cell({ chore, weekday, proof, people, onOpen }) {
       <button
         className={`pinned ${proof.status}`}
         onClick={onOpen}
-        aria-label={`${chore.title}, ${DAYS[weekday]}: see the photos, ${STATUS[proof.status]}`}
+        aria-label={`${chore.title}, ${DAYS[weekday]}: see the photo, ${STATUS[proof.status]}`}
       >
         {proof.status === 'approved' ? (
           <Star />
         ) : (
           <Magnet people={people} personId={proof.person_id} size={12} />
         )}
-        <img src={photoUrl(proof.after)} alt="" />
+        <img src={photoUrl(proof.photo)} alt="" />
       </button>
     )
   }
