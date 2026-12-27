@@ -1,9 +1,16 @@
 import { useState } from 'react'
-import { deleteReward, saveReward } from './api.js'
+import { deleteIdea, deleteReward, saveIdea, saveReward } from './api.js'
 import Dialog from './Dialog.jsx'
 import { useSave } from './useSave.js'
 
-export default function RewardDialog({ reward, onClose, onSaved }) {
+const WORDS = {
+  reward: { add: 'Offer a reward', what: 'What you will do or give', save: saveReward, remove: deleteReward },
+  idea: { add: 'Add an idea', what: 'What would be a good prize', save: saveIdea, remove: deleteIdea },
+}
+
+// kind is "reward" (yours to give) or "idea" (nobody's yet).
+export default function RewardDialog({ kind, reward, onClose, onSaved }) {
+  const words = WORDS[kind]
   const [title, setTitle] = useState(reward.title)
   const [cost, setCost] = useState(reward.cost)
   const [sure, setSure] = useState(false)
@@ -18,15 +25,15 @@ export default function RewardDialog({ reward, onClose, onSaved }) {
   }
 
   return (
-    <Dialog title={reward.id ? 'Edit reward' : 'Offer a reward'} onClose={onClose}>
+    <Dialog title={reward.id ? `Edit ${kind}` : words.add} onClose={onClose}>
       <form
         onSubmit={(e) => {
           e.preventDefault()
-          save(() => saveReward({ id: reward.id, title, cost: Number(cost) }))
+          save(() => words.save({ id: reward.id, title, cost: Number(cost) }))
         }}
       >
         <label>
-          What you will do or give
+          {words.what}
           <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={80} required />
         </label>
         <label>
@@ -42,15 +49,15 @@ export default function RewardDialog({ reward, onClose, onSaved }) {
         </label>
         {error && <p className="error" role="alert">{error}</p>}
         <footer>
-          <button className="button" disabled={busy}>Save reward</button>
+          <button className="button" disabled={busy}>Save {kind}</button>
           {reward.id && (
             <button
               type="button"
               className="quiet danger"
               disabled={busy}
-              onClick={() => (sure ? save(() => deleteReward(reward.id)) : setSure(true))}
+              onClick={() => (sure ? save(() => words.remove(reward.id)) : setSure(true))}
             >
-              {sure ? 'Yes, delete it' : 'Delete reward'}
+              {sure ? 'Yes, delete it' : `Delete ${kind}`}
             </button>
           )}
         </footer>

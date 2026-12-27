@@ -86,6 +86,16 @@ class RewardIn(BaseModel):
     cost: int = Field(ge=1, le=10000)
 
 
+class IdeaOut(RewardIn):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+
+
+class IdeaPick(BaseModel):
+    id: int
+    cost: int  # the price on screen, in case it was just changed
+
+
 class RewardOut(RewardIn):
     model_config = ConfigDict(from_attributes=True)
     id: int
@@ -125,4 +135,5 @@ class Board(BaseModel):
     chores: list[ChoreOut]
     proofs: list[ProofOut]
     rewards: list[RewardOut]
+    ideas: list[IdeaOut]
     owed: list[PurchaseOut]

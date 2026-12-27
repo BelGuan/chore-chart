@@ -4,19 +4,21 @@ from typing import Literal
 
 from fastapi import APIRouter, Depends, FastAPI, HTTPException, Request, Response, UploadFile
 from fastapi.responses import FileResponse
-from sqlalchemy import func, or_, select, update
+from sqlalchemy import delete, func, inspect, or_, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from . import auth, photos
 from .auth import approver, signed_in
 from .db import Base, SessionLocal, engine, get_db
-from .models import Chore, Login, Person, Proof, Purchase, Reward
+from .models import Chore, Idea, Login, Person, Proof, Purchase, Reward
 from .schemas import (
     Board,
     ChoreIn,
     ChoreOut,
     HistoryRow,
+    IdeaOut,
+    IdeaPick,
     PersonIn,
     PersonOut,
     ProofOut,
@@ -28,15 +30,19 @@ from .schemas import (
     SignIn,
     SignInName,
 )
-from .seed import seed
+from .seed import add_starter_ideas, seed
 from .upgrade import upgrade
 
 
 @asynccontextmanager
 async def lifespan(_):
+    # Add the ideas once. If someone clears the list, it stays clear.
+    first_time = not inspect(engine).has_table(Idea.__tablename__)
     Base.metadata.create_all(engine)
     with SessionLocal() as db:
         seed(db)
+        if first_time:
+            add_starter_ideas(db)
     upgrade(engine)
     yield
 
@@ -125,6 +131,7 @@ def board(start: date, db: Session = Depends(get_db), me: Person = Depends(signe
             select(Proof).where(or_(week, unfinished)).order_by(Proof.day, Proof.id)
         ).all(),
         "rewards": db.scalars(select(Reward).order_by(Reward.cost, Reward.id)).all(),
+        "ideas": db.scalars(select(Idea).order_by(Idea.cost, Idea.id)).all(),
         "owed": db.scalars(
             select(Purchase).where(Purchase.status == "owed").order_by(Purchase.id)
         ).all(),
@@ -333,6 +340,12 @@ def delete_reward(id: int, db: Session = Depends(get_db), me: Person = Depends(s
     db.commit()
 
 
+@api.delete("/rewards", status_code=204)
+def delete_my_rewards(db: Session = Depends(get_db), me: Person = Depends(signed_in)):
+    db.execute(delete(Reward).where(Reward.person_id == me.id))
+    db.commit()
+
+
 @api.post("/rewards/{id}/redeem", response_model=PurchaseOut, status_code=201)
 def redeem(
     id: int, data: Redeem, db: Session = Depends(get_db), me: Person = Depends(signed_in)
@@ -360,6 +373,59 @@ def redeem(
     db.add(purchase)
     db.commit()
     return purchase
+
+
+# --- ideas: suggested rewards that belong to nobody yet -------------------
+
+
+@api.post("/ideas", response_model=IdeaOut, status_code=201)
+def suggest_idea(data: RewardIn, db: Session = Depends(get_db)):
+    idea = Idea(title=data.title, cost=data.cost)
+    db.add(idea)
+    db.commit()
+    return idea
+
+
+@api.post("/ideas/starter", status_code=204)
+def bring_back_starter_ideas(db: Session = Depends(get_db)):
+    add_starter_ideas(db)
+
+
+@api.post("/ideas/offer", status_code=204)
+def offer_ideas(
+    picks: list[IdeaPick], db: Session = Depends(get_db), me: Person = Depends(signed_in)
+):
+    """Turn ideas into rewards that I promise to give."""
+    for pick in picks:
+        # Deleting only at the price they saw means nobody promises more than they meant to.
+        taken = db.execute(
+            delete(Idea).where(Idea.id == pick.id, Idea.cost == pick.cost).returning(Idea.title)
+        ).scalar_one_or_none()
+        if taken is None:
+            db.rollback()
+            raise HTTPException(409, "The ideas just changed. Check the list and try again.")
+        db.add(Reward(title=taken, cost=pick.cost, person_id=me.id))
+    db.commit()
+
+
+@api.put("/ideas/{id}", response_model=IdeaOut)
+def edit_idea(id: int, data: RewardIn, db: Session = Depends(get_db)):
+    idea = find(db, Idea, id)
+    idea.title, idea.cost = data.title, data.cost
+    db.commit()
+    return idea
+
+
+@api.delete("/ideas/{id}", status_code=204)
+def delete_idea(id: int, db: Session = Depends(get_db)):
+    db.delete(find(db, Idea, id))
+    db.commit()
+
+
+@api.delete("/ideas", status_code=204)
+def delete_all_ideas(db: Session = Depends(get_db)):
+    db.execute(delete(Idea))
+    db.commit()
 
 
 @api.post("/purchases/{id}/{result}", response_model=PurchaseOut)

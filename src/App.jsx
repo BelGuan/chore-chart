@@ -21,7 +21,7 @@ export default function App() {
   const [who, setWho] = useState(null) // null shows everyone
   const [editing, setEditing] = useState(null) // the chore open in the dialog
   const [proving, setProving] = useState(null) // { chore, day, id } open in the photo dialog
-  const [pricing, setPricing] = useState(null) // the reward open in its dialog
+  const [pricing, setPricing] = useState(null) // { kind, reward } open in the reward dialog
   const [showHistory, setShowHistory] = useState(false)
   const [signedOut, setSignedOut] = useState(false)
   const [showPeople, setShowPeople] = useState(false)
@@ -142,11 +142,11 @@ export default function App() {
           />
           <Rewards
             rewards={board.rewards}
+            ideas={board.ideas}
             people={people}
             me={me}
             balance={board.balances[me.id] ?? 0}
-            onAdd={() => setPricing({ title: '', cost: 100 })}
-            onEdit={setPricing}
+            onOpen={(kind, reward) => setPricing({ kind, reward })}
             onSaved={load}
           />
         </div>
@@ -179,7 +179,7 @@ export default function App() {
         />
       )}
       {pricing && (
-        <RewardDialog reward={pricing} onClose={() => setPricing(null)} onSaved={load} />
+        <RewardDialog {...pricing} onClose={() => setPricing(null)} onSaved={load} />
       )}
       {showHistory && <HistoryDialog people={people} onClose={() => setShowHistory(false)} />}
       {showPeople && (

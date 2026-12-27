@@ -84,6 +84,16 @@ class Reward(Base):
     person_id: Mapped[int] = mapped_column(ForeignKey("people.id", ondelete="CASCADE"))
 
 
+class Idea(Base):
+    """A suggested reward that nobody has offered yet. Anyone can change these."""
+
+    __tablename__ = "ideas"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    title: Mapped[str] = mapped_column(String(80))
+    cost: Mapped[int]
+
+
 class Purchase(Base):
     """A reward someone spent points on."""
 

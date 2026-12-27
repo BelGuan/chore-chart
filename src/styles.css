@@ -152,7 +152,7 @@ dialog .check { display: flex; align-items: center; gap: 0.5rem; min-height: 44p
 /* rewards */
 .sheets { display: grid; gap: 1.25rem; min-width: 0; }
 .rewards { padding: 1.4rem 1.25rem; }
-.rewards ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 0.85rem; margin: 0; padding: 0; list-style: none; }
+.rewards > ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 0.85rem; margin: 0; padding: 0; list-style: none; }
 .coupon { display: flex; flex-direction: column; align-items: flex-start; gap: 0.35rem; min-width: 0; padding: 0.9rem 1rem; border: 2px dashed var(--enamel-deep); overflow-wrap: anywhere; }
 .coupon h3 { margin: 0; font-size: 1.0625rem; line-height: 1.25; }
 .coupon p { color: var(--soft); font-size: 0.875rem; }
@@ -164,6 +164,20 @@ dialog .check { display: flex; align-items: center; gap: 0.5rem; min-height: 44p
 .settle { padding-bottom: 0.75rem; }
 .coming { background: #d3e8b8; }
 .note div.line:hover span, .note li.line:hover span { text-decoration: none; }
+
+.rewards > .quiet { padding: 0; }
+.ideas { margin-top: 1.25rem; padding-top: 1.1rem; border-top: 2px solid var(--ink); }
+.rewards .ideas header { align-items: flex-start; margin-bottom: 0.5rem; }
+.ideas header .quiet { flex: none; padding: 0; min-height: 1.5rem; }
+.ideas h3 { margin: 0; font-size: 1.125rem; }
+.ideas header p { color: var(--soft); font-size: 0.875rem; }
+.ideas ul { columns: 2 300px; column-gap: 1.75rem; margin: 0; padding: 0; list-style: none; }
+.ideas li { display: flex; align-items: center; gap: 0.5rem; min-height: 56px; padding: 0.45rem 0; border-top: 1px solid var(--rule); break-inside: avoid; }
+.ideas li span { flex: 1; min-width: 0; line-height: 1.25; overflow-wrap: anywhere; }
+.offer { min-height: 44px; padding: 0 0.8rem; border: 1.5px solid var(--ink); border-radius: 6px; background: none; font-weight: 700; }
+.offer:hover { background: var(--marker); }
+.ideas .all { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 1rem; margin-top: 0.5rem; }
+.ideas .all .quiet { padding: 0; }
 
 @media (max-width: 860px) {
   .door { grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }

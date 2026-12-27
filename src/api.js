@@ -55,3 +55,12 @@ export const deleteReward = (id) => send('DELETE', `/rewards/${id}`)
 export const redeemReward = ({ id, cost }) => send('POST', `/rewards/${id}/redeem`, { cost })
 // result is "given" or "cancelled"
 export const settlePurchase = (id, result) => send('POST', `/purchases/${id}/${result}`)
+export const deleteMyRewards = () => send('DELETE', '/rewards')
+
+export const saveIdea = ({ id, ...idea }) =>
+  id ? send('PUT', `/ideas/${id}`, idea) : send('POST', '/ideas', idea)
+export const deleteIdea = (id) => send('DELETE', `/ideas/${id}`)
+export const deleteAllIdeas = () => send('DELETE', '/ideas')
+export const addStarterIdeas = () => send('POST', '/ideas/starter')
+export const offerIdeas = (ideas) =>
+  send('POST', '/ideas/offer', ideas.map(({ id, cost }) => ({ id, cost })))

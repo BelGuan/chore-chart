@@ -32,6 +32,12 @@ Where to look: `backend/app/auth.py` (PINs and signing in), the "approval" part 
 
 Where to look: the "rewards" part of `backend/app/main.py`, `src/Rewards.jsx` (the coupons) and `src/OwedNotes.jsx` (who owes what).
 
+## 4b. Prize ideas (built)
+
+> Add a default list of prize ideas with prices that suit the starter week. Nobody owes an idea until they offer it, which turns it into their reward. Anyone can add, edit or delete ideas, clear the whole list, or bring the starter ideas back. Let each person clear all their own rewards too.
+
+Where to look: `IDEAS` in `backend/app/seed.py` (the starter list), the "ideas" part of `backend/app/main.py`, and `src/Ideas.jsx`.
+
 ## 5. Put it online (next)
 
 > Deploy it so everyone in the home can open it on their phone, with the database and photos on storage that survives restarts. Names, chores and photos must be visible only after signing in.

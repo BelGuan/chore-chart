@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { redeemReward } from './api.js'
+import { deleteMyRewards, redeemReward } from './api.js'
+import Ideas from './Ideas.jsx'
 import Magnet from './Magnet.jsx'
 import { useSave } from './useSave.js'
 
@@ -46,7 +47,21 @@ function Coupon({ reward, people, me, balance, onEdit, onSaved }) {
   )
 }
 
-export default function Rewards({ rewards, people, me, balance, onAdd, onEdit, onSaved }) {
+// onOpen(kind, item) opens the add or edit window for a "reward" or an "idea".
+export default function Rewards({ rewards, ideas, people, me, balance, onOpen, onSaved }) {
+  const { busy, error, run } = useSave()
+  const [sure, setSure] = useState(false)
+  const mine = rewards.filter((r) => r.person_id === me.id)
+
+  function clearMine() {
+    if (!sure) return setSure(true)
+    setSure(false)
+    run(async () => {
+      await deleteMyRewards()
+      await onSaved()
+    })
+  }
+
   return (
     <section className="paper rewards" aria-labelledby="rewards">
       <header>
@@ -54,10 +69,10 @@ export default function Rewards({ rewards, people, me, balance, onAdd, onEdit, o
           <h2 id="rewards">Rewards</h2>
           <p>You have {balance} points.</p>
         </div>
-        <button className="button" onClick={onAdd}>Offer a reward</button>
+        <button className="button" onClick={() => onOpen('reward', { title: '', cost: 100 })}>Offer a reward</button>
       </header>
       {rewards.length === 0 ? (
-        <p>No rewards yet. Offer something, like buying a meal, and set its price in points.</p>
+        <p>No rewards yet. Offer one of the ideas below, or make your own.</p>
       ) : (
         <ul>
           {rewards.map((r) => (
@@ -67,12 +82,24 @@ export default function Rewards({ rewards, people, me, balance, onAdd, onEdit, o
               people={people}
               me={me}
               balance={balance}
-              onEdit={onEdit}
+              onEdit={(r) => onOpen('reward', r)}
               onSaved={onSaved}
             />
           ))}
         </ul>
       )}
+      {mine.length > 1 && (
+        <button className="quiet danger" disabled={busy} onClick={clearMine}>
+          {sure ? `Yes, delete my ${mine.length} rewards` : 'Delete all my rewards'}
+        </button>
+      )}
+      {error && <p className="error" role="alert">{error}</p>}
+      <Ideas
+        ideas={ideas}
+        onAdd={() => onOpen('idea', { title: '', cost: 100 })}
+        onEdit={(idea) => onOpen('idea', idea)}
+        onSaved={onSaved}
+      />
     </section>
   )
 }
