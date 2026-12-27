@@ -1,5 +1,5 @@
 """The shapes of data the API accepts and returns."""
-from datetime import date
+from datetime import date, datetime
 from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
@@ -81,9 +81,48 @@ class ProofOut(BaseModel):
     decided_by_id: int | None
 
 
+class RewardIn(BaseModel):
+    title: _name(80)
+    cost: int = Field(ge=1, le=10000)
+
+
+class RewardOut(RewardIn):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    person_id: int
+
+
+class Redeem(BaseModel):
+    cost: int  # the price on screen, in case it was just changed
+
+
+class PurchaseOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    title: str
+    cost: int
+    buyer_id: int | None
+    giver_id: int | None
+    status: str
+
+
+class HistoryRow(BaseModel):
+    """Points going up (a chore) or down (a reward)."""
+
+    kind: str  # "chore" or "reward"
+    id: int
+    title: str
+    points: int
+    person_id: int | None
+    other_id: int | None  # who approved the chore, or who gives the reward
+    when: datetime
+
+
 class Board(BaseModel):
     me: int
     balances: dict[int, int]  # person id -> points
     people: list[PersonOut]
     chores: list[ChoreOut]
     proofs: list[ProofOut]
+    rewards: list[RewardOut]
+    owed: list[PurchaseOut]

@@ -22,28 +22,30 @@ export function Points({ people, balances, onHistory }) {
 }
 
 export function HistoryDialog({ people, onClose }) {
-  const [proofs, setProofs] = useState(null)
+  const [rows, setRows] = useState(null)
   const [error, setError] = useState('')
   useEffect(() => {
-    getHistory().then(setProofs).catch((e) => setError(e.message))
+    getHistory().then(setRows).catch((e) => setError(e.message))
   }, [])
   const nameOf = (id) => people.find((p) => p.id === id)?.name ?? 'someone who left'
 
   return (
     <Dialog title="Points history" onClose={onClose}>
       {error && <p className="error" role="alert">{error}</p>}
-      {proofs?.length === 0 && <p>No points yet. They show up here once a chore is approved.</p>}
+      {rows?.length === 0 && <p>No points yet. They show up here once a chore is approved.</p>}
       <ul className="history">
-        {proofs?.map((p) => (
-          <li key={p.id}>
-            <Magnet people={people} personId={p.person_id} />
+        {rows?.map((r) => (
+          <li key={`${r.kind}-${r.id}`}>
+            <Magnet people={people} personId={r.person_id} />
             <span>
-              {p.title}
+              {r.title}
               <small>
-                {nameOf(p.person_id)}, {p.day}. Approved by {nameOf(p.decided_by_id)}.
+                {nameOf(r.person_id)},{' '}
+                {new Date(r.when).toLocaleDateString('en-CA', { month: 'short', day: 'numeric' })}.{' '}
+                {r.kind === 'chore' ? 'Approved by' : 'From'} {nameOf(r.other_id)}.
               </small>
             </span>
-            <b>+{p.points}</b>
+            <b>{r.points > 0 ? `+${r.points}` : `\u2212${-r.points}`}</b>
           </li>
         ))}
       </ul>

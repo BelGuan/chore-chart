@@ -2,10 +2,13 @@ import { useCallback, useEffect, useState } from 'react'
 import { getBoard, signOut } from './api.js'
 import ChoreDialog from './ChoreDialog.jsx'
 import Magnet from './Magnet.jsx'
+import OwedNotes from './OwedNotes.jsx'
 import PeopleDialog from './PeopleDialog.jsx'
 import { HistoryDialog, Points } from './Points.jsx'
 import ProofDialog from './ProofDialog.jsx'
 import ProofNote from './ProofNote.jsx'
+import RewardDialog from './RewardDialog.jsx'
+import Rewards from './Rewards.jsx'
 import SignIn from './SignIn.jsx'
 import Today from './Today.jsx'
 import WeekChart from './WeekChart.jsx'
@@ -18,6 +21,7 @@ export default function App() {
   const [who, setWho] = useState(null) // null shows everyone
   const [editing, setEditing] = useState(null) // the chore open in the dialog
   const [proving, setProving] = useState(null) // { chore, day, id } open in the photo dialog
+  const [pricing, setPricing] = useState(null) // the reward open in its dialog
   const [showHistory, setShowHistory] = useState(false)
   const [signedOut, setSignedOut] = useState(false)
   const [showPeople, setShowPeople] = useState(false)
@@ -112,6 +116,7 @@ export default function App() {
         <div className="notes">
           <ProofNote title="To check" proofs={toCheck} people={people} onOpen={openProof} />
           <ProofNote title="Sent back" proofs={sentBack} people={people} onOpen={openProof} />
+          <OwedNotes owed={board.owed} people={people} me={me} onSaved={load} />
           <Today
             now={now}
             people={people}
@@ -125,15 +130,26 @@ export default function App() {
             onHistory={() => setShowHistory(true)}
           />
         </div>
-        <WeekChart
-          now={now}
-          people={people}
-          chores={chores}
-          proofFor={proofFor}
-          onOpen={setEditing}
-          onOpenProof={(chore, day) => setProving({ chore, day })}
-          onAdd={() => setEditing(newChore)}
-        />
+        <div className="sheets">
+          <WeekChart
+            now={now}
+            people={people}
+            chores={chores}
+            proofFor={proofFor}
+            onOpen={setEditing}
+            onOpenProof={(chore, day) => setProving({ chore, day })}
+            onAdd={() => setEditing(newChore)}
+          />
+          <Rewards
+            rewards={board.rewards}
+            people={people}
+            me={me}
+            balance={board.balances[me.id] ?? 0}
+            onAdd={() => setPricing({ title: '', cost: 100 })}
+            onEdit={setPricing}
+            onSaved={load}
+          />
+        </div>
       </div>
 
       {editing && (
@@ -161,6 +177,9 @@ export default function App() {
           onClose={() => setProving(null)}
           onSaved={load}
         />
+      )}
+      {pricing && (
+        <RewardDialog reward={pricing} onClose={() => setPricing(null)} onSaved={load} />
       )}
       {showHistory && <HistoryDialog people={people} onClose={() => setShowHistory(false)} />}
       {showPeople && (

@@ -4,21 +4,26 @@ from typing import Literal
 
 from fastapi import APIRouter, Depends, FastAPI, HTTPException, Request, Response, UploadFile
 from fastapi.responses import FileResponse
-from sqlalchemy import func, or_, select
+from sqlalchemy import func, or_, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from . import auth, photos
 from .auth import approver, signed_in
 from .db import Base, SessionLocal, engine, get_db
-from .models import Chore, Login, Person, Proof
+from .models import Chore, Login, Person, Proof, Purchase, Reward
 from .schemas import (
     Board,
     ChoreIn,
     ChoreOut,
+    HistoryRow,
     PersonIn,
     PersonOut,
     ProofOut,
+    PurchaseOut,
+    Redeem,
+    RewardIn,
+    RewardOut,
     SendBack,
     SignIn,
     SignInName,
@@ -88,24 +93,40 @@ def sign_out(request: Request, response: Response, db: Session = Depends(get_db)
 # --- the chart ------------------------------------------------------------
 
 
-@api.get("/board", response_model=Board)
-def board(start: date, db: Session = Depends(get_db), me: Person = Depends(signed_in)):
-    """The week beginning on `start`, plus older proofs someone still has to act on."""
-    week = Proof.day.between(start, start + timedelta(days=6))
-    unfinished = Proof.status.in_(["waiting", "returned"])
-    # Points are added up from approved proofs each time, so they can't drift.
+def get_balances(db: Session) -> dict[int, int]:
+    """Points earned minus points spent, added up fresh each time so they can't drift."""
     earned = (
         select(Proof.person_id, func.sum(Proof.points))
         .where(Proof.status == "approved", Proof.person_id.is_not(None))
         .group_by(Proof.person_id)
     )
+    spent = (
+        select(Purchase.buyer_id, func.sum(Purchase.cost))
+        .where(Purchase.status != "cancelled", Purchase.buyer_id.is_not(None))
+        .group_by(Purchase.buyer_id)
+    )
+    balances = dict(db.execute(earned).tuples().all())
+    for person_id, cost in db.execute(spent):
+        balances[person_id] = balances.get(person_id, 0) - cost
+    return balances
+
+
+@api.get("/board", response_model=Board)
+def board(start: date, db: Session = Depends(get_db), me: Person = Depends(signed_in)):
+    """The week beginning on `start`, plus older proofs someone still has to act on."""
+    week = Proof.day.between(start, start + timedelta(days=6))
+    unfinished = Proof.status.in_(["waiting", "returned"])
     return {
         "me": me.id,
-        "balances": dict(db.execute(earned).tuples().all()),
+        "balances": get_balances(db),
         "people": db.scalars(select(Person).order_by(Person.id)).all(),
         "chores": db.scalars(select(Chore).order_by(Chore.id)).all(),
         "proofs": db.scalars(
             select(Proof).where(or_(week, unfinished)).order_by(Proof.day, Proof.id)
+        ).all(),
+        "rewards": db.scalars(select(Reward).order_by(Reward.cost, Reward.id)).all(),
+        "owed": db.scalars(
+            select(Purchase).where(Purchase.status == "owed").order_by(Purchase.id)
         ).all(),
     }
 
@@ -175,6 +196,12 @@ def delete_person(id: int, db: Session = Depends(get_db), me: Person = Depends(s
         raise HTTPException(409, "You can't remove yourself.")
     if person.is_approver:
         keep_an_approver(db, person)
+    # Nobody is left to give these, so return the points.
+    db.execute(
+        update(Purchase)
+        .where(Purchase.giver_id == id, Purchase.status == "owed")
+        .values(status="cancelled")
+    )
     db.delete(person)  # their chores stay, open to anyone
     db.commit()
 
@@ -270,11 +297,117 @@ def send_back(
     return decide(db, id, me, "returned", data.note)
 
 
-@api.get("/history", response_model=list[ProofOut])
+# --- rewards --------------------------------------------------------------
+
+
+def my_reward(db: Session, id: int, me: Person) -> Reward:
+    reward = find(db, Reward, id)
+    if reward.person_id != me.id:
+        raise HTTPException(403, "Only the person offering this can change it.")
+    return reward
+
+
+@api.post("/rewards", response_model=RewardOut, status_code=201)
+def offer_reward(
+    data: RewardIn, db: Session = Depends(get_db), me: Person = Depends(signed_in)
+):
+    reward = Reward(title=data.title, cost=data.cost, person_id=me.id)
+    db.add(reward)
+    db.commit()
+    return reward
+
+
+@api.put("/rewards/{id}", response_model=RewardOut)
+def edit_reward(
+    id: int, data: RewardIn, db: Session = Depends(get_db), me: Person = Depends(signed_in)
+):
+    reward = my_reward(db, id, me)
+    reward.title, reward.cost = data.title, data.cost
+    db.commit()
+    return reward
+
+
+@api.delete("/rewards/{id}", status_code=204)
+def delete_reward(id: int, db: Session = Depends(get_db), me: Person = Depends(signed_in)):
+    db.delete(my_reward(db, id, me))
+    db.commit()
+
+
+@api.post("/rewards/{id}/redeem", response_model=PurchaseOut, status_code=201)
+def redeem(
+    id: int, data: Redeem, db: Session = Depends(get_db), me: Person = Depends(signed_in)
+):
+    # Writing first makes other purchases wait their turn, so two taps at the same
+    # moment can't both spend the same points.
+    db.execute(update(Person).where(Person.id == me.id).values(name=Person.name))
+    reward = db.get(Reward, id, populate_existing=True)
+    if reward is None:
+        raise HTTPException(404, "That reward no longer exists.")
+    if reward.person_id == me.id:
+        raise HTTPException(403, "You can't redeem your own reward.")
+    if reward.cost != data.cost:
+        raise HTTPException(409, f"The price just changed to {reward.cost} points.")
+    if get_balances(db).get(me.id, 0) < reward.cost:
+        raise HTTPException(409, "You don't have enough points for that yet.")
+    purchase = Purchase(
+        title=reward.title,
+        cost=reward.cost,
+        buyer_id=me.id,
+        giver_id=reward.person_id,
+        status="owed",
+        bought_at=datetime.now(timezone.utc),
+    )
+    db.add(purchase)
+    db.commit()
+    return purchase
+
+
+@api.post("/purchases/{id}/{result}", response_model=PurchaseOut)
+def settle(
+    id: int,
+    result: Literal["given", "cancelled"],
+    db: Session = Depends(get_db),
+    me: Person = Depends(signed_in),
+):
+    purchase = find(db, Purchase, id)
+    if purchase.giver_id != me.id:
+        raise HTTPException(403, "Only the person giving this can do that.")
+    if purchase.status != "owed":
+        raise HTTPException(409, "This one is already settled.")
+    purchase.status = result
+    db.commit()
+    return purchase
+
+
+@api.get("/history", response_model=list[HistoryRow])
 def history(db: Session = Depends(get_db)):
-    """The latest 100 chores that earned points, newest first."""
-    approved = select(Proof).where(Proof.status == "approved")
-    return db.scalars(approved.order_by(Proof.decided_at.desc()).limit(100)).all()
+    """The latest 100 times points went up or down, newest first."""
+    chores = select(Proof).where(Proof.status == "approved")
+    bought = select(Purchase).where(Purchase.status != "cancelled")
+    rows = [
+        HistoryRow(
+            kind="chore",
+            id=p.id,
+            title=p.title,
+            points=p.points,
+            person_id=p.person_id,
+            other_id=p.decided_by_id,
+            when=p.decided_at.replace(tzinfo=timezone.utc),
+        )
+        for p in db.scalars(chores.order_by(Proof.decided_at.desc()).limit(100))
+    ] + [
+        HistoryRow(
+            kind="reward",
+            id=p.id,
+            title=p.title,
+            points=-p.cost,
+            person_id=p.buyer_id,
+            other_id=p.giver_id,
+            when=p.bought_at.replace(tzinfo=timezone.utc),
+        )
+        for p in db.scalars(bought.order_by(Purchase.bought_at.desc()).limit(100))
+    ]
+    return sorted(rows, key=lambda row: row.when, reverse=True)[:100]
 
 
 @api.get("/photos/{name}")

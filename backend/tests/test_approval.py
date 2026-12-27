@@ -33,6 +33,7 @@ def test_everything_needs_signing_in(visitor):
         for method in route.methods - {"HEAD"}:
             path = route.path.replace("{id}", "1").replace("{day}", str(TODAY))
             path = path.replace("{slot}", "before").replace("{name}", "x.jpg")
+            path = path.replace("{result}", "given")
             assert visitor.request(method, path).status_code == 401, (method, path)
 
 

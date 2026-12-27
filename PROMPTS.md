@@ -26,10 +26,12 @@ Where to look: `src/ProofDialog.jsx` (the photo screen), `src/shrink.js` (makes 
 
 Where to look: `backend/app/auth.py` (PINs and signing in), the "approval" part of `backend/app/main.py`, `src/SignIn.jsx`, `src/ProofDialog.jsx` and `src/Points.jsx`. `backend/app/upgrade.py` adds the new columns to a database made in an earlier step.
 
-## 4. Rewards (next)
+## 4. Rewards (built)
 
-> Let people offer rewards with a point price, such as buying a meal. Others can redeem one if they have enough points. The person offering it sees what they owe and marks it as given.
+> Let people offer rewards with a point price, such as buying a meal. Others can redeem one if they have enough points. The person offering it sees what they owe and marks it as given. Take the points when it is redeemed, and return them if the giver cancels. Nobody can redeem their own reward, and tapping twice must not spend twice. Show rewards in the points history.
 
-## 5. Put it online (planned)
+Where to look: the "rewards" part of `backend/app/main.py`, `src/Rewards.jsx` (the coupons) and `src/OwedNotes.jsx` (who owes what).
+
+## 5. Put it online (next)
 
 > Deploy it so everyone in the home can open it on their phone, with the database and photos on storage that survives restarts. Names, chores and photos must be visible only after signing in.

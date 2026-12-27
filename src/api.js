@@ -48,3 +48,10 @@ export const getNames = () => send('GET', '/signin')
 export const signIn = (person, pin) =>
   send('POST', '/signin', { person_id: person.id, pin, choosing: !person.has_pin })
 export const signOut = () => send('POST', '/signout')
+
+export const saveReward = ({ id, ...reward }) =>
+  id ? send('PUT', `/rewards/${id}`, reward) : send('POST', '/rewards', reward)
+export const deleteReward = (id) => send('DELETE', `/rewards/${id}`)
+export const redeemReward = ({ id, cost }) => send('POST', `/rewards/${id}/redeem`, { cost })
+// result is "given" or "cancelled"
+export const settlePurchase = (id, result) => send('POST', `/purchases/${id}/${result}`)

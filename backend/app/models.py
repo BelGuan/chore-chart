@@ -71,3 +71,30 @@ class Proof(Base):
         ForeignKey("people.id", ondelete="SET NULL")
     )
     decided_at: Mapped[datetime | None]
+
+
+class Reward(Base):
+    """Something a person offers in exchange for points."""
+
+    __tablename__ = "rewards"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    title: Mapped[str] = mapped_column(String(80))
+    cost: Mapped[int]
+    person_id: Mapped[int] = mapped_column(ForeignKey("people.id", ondelete="CASCADE"))
+
+
+class Purchase(Base):
+    """A reward someone spent points on."""
+
+    __tablename__ = "purchases"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    # Copied from the reward, so editing or deleting it later changes nothing here.
+    title: Mapped[str] = mapped_column(String(80))
+    cost: Mapped[int]
+    buyer_id: Mapped[int | None] = mapped_column(ForeignKey("people.id", ondelete="SET NULL"))
+    giver_id: Mapped[int | None] = mapped_column(ForeignKey("people.id", ondelete="SET NULL"))
+    # owed -> given, or cancelled (which gives the points back)
+    status: Mapped[str] = mapped_column(String(10), default="owed")
+    bought_at: Mapped[datetime]

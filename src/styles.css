@@ -60,7 +60,7 @@ nav .edit { text-decoration: underline; text-underline-offset: 3px; }
 .total { display: flex; justify-content: space-between; padding-top: 0.75rem; border-top: 2px solid var(--ink); }
 
 .chart { padding: 1.4rem 1.25rem 0.75rem; }
-.chart header, dialog header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; }
+.chart header, .rewards header, dialog header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; }
 .chart > p { padding-bottom: 1rem; }
 table { width: 100%; border-collapse: collapse; table-layout: fixed; }
 thead th { padding: 0.4rem 0; font-weight: 500; font-size: 0.875rem; color: var(--soft); }
@@ -149,12 +149,28 @@ dialog footer { display: flex; align-items: center; justify-content: space-betwe
 dialog .check { display: flex; align-items: center; gap: 0.5rem; min-height: 44px; margin-right: auto; font-weight: 500; }
 .check input { width: 20px; height: 20px; margin: 0; accent-color: var(--ink); }
 
+/* rewards */
+.sheets { display: grid; gap: 1.25rem; min-width: 0; }
+.rewards { padding: 1.4rem 1.25rem; }
+.rewards ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 0.85rem; margin: 0; padding: 0; list-style: none; }
+.coupon { display: flex; flex-direction: column; align-items: flex-start; gap: 0.35rem; min-width: 0; padding: 0.9rem 1rem; border: 2px dashed var(--enamel-deep); overflow-wrap: anywhere; }
+.coupon h3 { margin: 0; font-size: 1.0625rem; line-height: 1.25; }
+.coupon p { color: var(--soft); font-size: 0.875rem; }
+.coupon .error { color: var(--red); }
+.coupon .cost { margin-top: auto; padding-top: 0.4rem; font-size: 1.125rem; }
+.coupon > .quiet { padding: 0; }
+.coupon .short { display: flex; align-items: center; min-height: 44px; }
+.sure, .settle { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem; }
+.settle { padding-bottom: 0.75rem; }
+.coming { background: #d3e8b8; }
+.note div.line:hover span, .note li.line:hover span { text-decoration: none; }
+
 @media (max-width: 860px) {
   .door { grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
 }
 @media (max-width: 520px) {
   .top { margin-bottom: 1.25rem; }
-  .note, .chart { padding-inline: 0.85rem; }
+  .note, .chart, .rewards { padding-inline: 0.85rem; }
   thead th { font-size: 0.75rem; }
   td .magnet { --s: 18px !important; }
   .pinned img { width: 26px; height: 32px; }
