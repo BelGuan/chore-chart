@@ -8,6 +8,10 @@ NEW_COLUMNS = {
         "wrong_pins": "INTEGER NOT NULL DEFAULT 0",
         "locked_until": "FLOAT NOT NULL DEFAULT 0",
     },
+    "chores": {
+        "repeat": "VARCHAR(10) NOT NULL DEFAULT 'weekly'",
+        "first_day": "DATE",
+    },
     "proofs": {
         "note": "VARCHAR(300)",
         "decided_by_id": "INTEGER REFERENCES people (id) ON DELETE SET NULL",

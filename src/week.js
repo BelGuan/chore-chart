@@ -14,3 +14,12 @@ export const isoDay = (date) =>
   [date.getFullYear(), date.getMonth() + 1, date.getDate()]
     .map((n) => String(n).padStart(2, '0'))
     .join('-')
+
+export const addDays = (date, n) =>
+  new Date(date.getFullYear(), date.getMonth(), date.getDate() + n)
+
+// Turns "2026-01-31" into words like "Saturday, January 31".
+export const dayName = (iso, options = { weekday: 'long', month: 'long', day: 'numeric' }) =>
+  new Date(`${iso}T00:00`).toLocaleDateString('en-CA', options)
+
+export const REPEATS = { weekly: 'Every week', biweekly: 'Every 2 weeks', monthly: 'Every month' }

@@ -1,6 +1,6 @@
 # Chore chart
 
-A chore chart for a shared home: a weekly schedule, a photo of the result as proof, points once an admin says yes, and rewards to spend them on. See [PROMPTS.md](PROMPTS.md) for how it is built and what comes next.
+A chore chart for a shared home: a schedule that repeats every week, every 2 weeks or every month, a photo of the result as proof, points once an admin says yes, and rewards to spend them on. See [PROMPTS.md](PROMPTS.md) for how it is built and what comes next.
 
 React + Vite in `src/`, FastAPI + SQLite in `backend/`.
 

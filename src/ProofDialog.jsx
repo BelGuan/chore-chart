@@ -4,14 +4,14 @@ import Dialog from './Dialog.jsx'
 import { shrink } from './shrink.js'
 
 // One window for three jobs: adding a photo, checking someone else's, or just looking.
-export default function ProofDialog({ chore, day, proof, people, me, isToday, onClose, onSaved }) {
+export default function ProofDialog({ chore, day, proof, people, me, canStart, onClose, onSaved }) {
   const [busy, setBusy] = useState('') // what is being saved: "photo" or "form"
   const [error, setError] = useState('')
   const [note, setNote] = useState(null) // text once "Send back" is tapped
 
   const status = proof?.status ?? 'started'
   const mine = proof?.person_id === me.id
-  const canAdd = status === 'started' ? isToday : status === 'returned' && mine
+  const canAdd = status === 'started' ? canStart : status === 'returned' && mine
   const canCheck = status === 'waiting' && me.is_admin && !mine
   const nameOf = (id) => people.find((p) => p.id === id)?.name ?? 'Someone'
 

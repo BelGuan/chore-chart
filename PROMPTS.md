@@ -56,6 +56,12 @@ Where to look: `src/App.jsx` (the three screens), `src/MyChores.jsx`, `src/WeekC
 
 Where to look: `src/ProofDialog.jsx`, the "chores" part of `backend/app/main.py`, and `backend/tests/test_admin.py`.
 
+## 4f. Every 2 weeks and every month (built)
+
+> Let chores repeat every 2 weeks or every month too, for bigger tasks. Pick the first date and it repeats from there. A monthly chore on the 31st uses the last day of shorter months. Weekly chores must be done on their day, but bigger ones stay on "My chores" for 6 more days, marked with the day they were due. On the calendar, say when a chore is next due if it isn't this week.
+
+Where to look: `backend/app/schedule.py` (which days a chore is due), `backend/tests/test_schedule.py`, and `src/ChoreDialog.jsx` (the form).
+
 ## 5. Put it online (next)
 
 > Deploy it so everyone in the home can open it on their phone, with the database and photos on storage that survives restarts. Names, chores and photos must be visible only after signing in.

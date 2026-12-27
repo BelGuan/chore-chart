@@ -94,6 +94,7 @@ dialog { width: min(440px, calc(100vw - 1.5rem)); max-height: calc(100dvh - 1.5r
 dialog::backdrop { background: #1f2f3380; }
 dialog form:not(.person) { display: grid; gap: 1.1rem; }
 dialog label { display: grid; gap: 0.3rem; font-weight: 700; }
+dialog label small { font-weight: 500; }
 input:not([type='checkbox']), select { width: 100%; min-height: 44px; padding: 0 0.7rem; border: 1.5px solid #8b9a9c; border-radius: 6px; background: #fff; font-weight: 500; }
 .pair { display: grid; grid-template-columns: 1fr 110px; gap: 0.75rem; }
 fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }

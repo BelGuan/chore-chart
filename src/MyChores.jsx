@@ -1,23 +1,31 @@
 import OwedNotes from './OwedNotes.jsx'
 import ProofNote from './ProofNote.jsx'
-import { DAYS, isoDay, weekdayOf } from './week.js'
+import { dayName, isoDay } from './week.js'
 
 // The first screen: what I need to do right now, and nothing about anyone else.
 export default function MyChores({
-  now, board, me, balance, proofFor, onOpenChore, onOpenProof, onSeeWeek, onSaved,
+  now, board, me, balance, proofFor, isLate, onOpenChore, onOpenProof, onSeeWeek, onSaved,
 }) {
   const { people, proofs } = board
   const today = isoDay(now)
   const mine = board.chores.filter((c) => c.person_id === me.id || c.person_id === null)
-  const todays = mine.filter((c) => c.days.includes(weekdayOf(now)))
+  // Everything due today, after any big chores still open from the last few days.
+  const todo = mine
+    .flatMap((chore) => chore.due.map((day) => ({ chore, day, proof: proofFor(chore, day) })))
+    .filter(
+      ({ chore, day, proof }) =>
+        day === today || (isLate(chore, day) && proof?.status !== 'approved'),
+    )
+    .sort((a, b) => a.day.localeCompare(b.day))
 
   const toCheck = proofs.filter(
     (p) => me.is_admin && p.status === 'waiting' && p.person_id !== me.id,
   )
-  // Today's are already in the list below, marked "Fix it".
+  // Leaves out any already in the list below, marked "Fix it".
   const sentBack = proofs.filter(
     (p) =>
-      p.status === 'returned' && p.person_id === me.id && p.chore_id !== null && p.day !== today,
+      p.status === 'returned' && p.person_id === me.id && p.chore_id !== null &&
+      !todo.some((t) => t.proof?.id === p.id),
   )
   const isNew = !(me.id in board.balances) && !proofs.some((p) => p.person_id === me.id)
 
@@ -35,18 +43,19 @@ export default function MyChores({
           </div>
           <p className="balance"><b>{balance}</b> points</p>
         </header>
-        {todays.length === 0 ? (
-          <p>{nextUp(mine, now, me)}</p>
+        {todo.length === 0 ? (
+          <p>{nextUp(mine, today, me)}</p>
         ) : (
           <ul>
-            {todays.map((c) => (
+            {todo.map(({ chore, day, proof }) => (
               <ChoreRow
-                key={c.id}
-                chore={c}
-                proof={proofFor(c, today)}
+                key={`${chore.id}-${day}`}
+                chore={chore}
+                lateFrom={day === today ? null : day}
+                proof={proof}
                 people={people}
                 me={me}
-                onOpen={() => onOpenChore(c)}
+                onOpen={() => onOpenChore(chore, day)}
               />
             ))}
           </ul>
@@ -68,7 +77,7 @@ export default function MyChores({
   )
 }
 
-function ChoreRow({ chore, proof, people, me, onOpen }) {
+function ChoreRow({ chore, lateFrom, proof, people, me, onOpen }) {
   const status = proof?.status
   const byOther = proof?.person_id && proof.person_id !== me.id
   const who = byOther && people.find((p) => p.id === proof.person_id)?.name
@@ -87,6 +96,7 @@ function ChoreRow({ chore, proof, people, me, onOpen }) {
           {chore.title}
           <small>
             {proof?.points ?? chore.points} points
+            {lateFrom && `, was due ${dayName(lateFrom, { weekday: 'long' })}`}
             {who ? `, ${who} did it` : chore.person_id === null && ', anyone can do it'}
           </small>
         </span>
@@ -96,13 +106,16 @@ function ChoreRow({ chore, proof, people, me, onOpen }) {
   )
 }
 
-function nextUp(chores, now, me) {
-  for (let ahead = 1; ahead <= 7; ahead++) {
-    const day = (weekdayOf(now) + ahead) % 7
-    const chore = chores.find((c) => c.days.includes(day))
-    if (chore) return `Nothing for you today. Next: ${chore.title}, ${ahead === 1 ? 'tomorrow' : DAYS[day]}.`
+function nextUp(chores, today, me) {
+  if (chores.length === 0) {
+    return me.is_admin
+      ? 'You have no chores yet. You can add some under This week.'
+      : 'You have no chores yet. An admin can give you some.'
   }
-  return me.is_admin
-    ? 'You have no chores yet. You can add some under This week.'
-    : 'You have no chores yet. An admin can give you some.'
+  const next = chores
+    .flatMap((c) => c.due.filter((day) => day > today).map((day) => ({ day, title: c.title })))
+    .sort((a, b) => a.day.localeCompare(b.day))[0]
+  return next
+    ? `Nothing for you today. Next: ${next.title}, ${dayName(next.day)}.`
+    : 'Nothing for you today.'
 }

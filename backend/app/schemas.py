@@ -1,8 +1,8 @@
 """The shapes of data the API accepts and returns."""
 from datetime import date, datetime
-from typing import Annotated
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator, model_validator
 
 Weekday = Annotated[int, Field(ge=0, le=6)]
 
@@ -42,13 +42,28 @@ class SignIn(BaseModel):
 class ChoreIn(BaseModel):
     title: _name(80)
     points: int = Field(ge=1, le=500)
-    days: list[Weekday] = Field(min_length=1)
+    repeat: Literal["weekly", "biweekly", "monthly"] = "weekly"
+    days: list[Weekday] = []  # weekly
+    first_day: date | None = None  # biweekly and monthly
     person_id: int | None = None
 
     @field_validator("days")
     @classmethod
     def tidy_days(cls, days):
         return sorted(set(days))
+
+    @model_validator(mode="after")
+    def check_repeat(self):
+        """Weekly chores need weekdays, the others need a first date. Drop the unused one."""
+        if self.repeat == "weekly":
+            if not self.days:
+                raise ValueError("Pick at least one day.")
+            self.first_day = None
+        else:
+            if self.first_day is None:
+                raise ValueError("Pick the first date.")
+            self.days = []
+        return self
 
 
 class ChoreOut(ChoreIn):
@@ -64,6 +79,10 @@ class ChoreOut(ChoreIn):
 
 class SendBack(BaseModel):
     note: _name(300)
+
+
+class BoardChore(ChoreOut):
+    due: list[date]  # from last week to about six weeks ahead
 
 
 class ProofOut(BaseModel):
@@ -131,7 +150,7 @@ class Board(BaseModel):
     me: int
     balances: dict[int, int]  # person id -> points
     people: list[PersonOut]
-    chores: list[ChoreOut]
+    chores: list[BoardChore]
     proofs: list[ProofOut]
     rewards: list[RewardOut]
     ideas: list[IdeaOut]

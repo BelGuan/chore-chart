@@ -30,6 +30,7 @@ from .schemas import (
     SignIn,
     SignInName,
 )
+from .schedule import LATE_DAYS, due_days, is_due
 from .seed import add_starter_ideas, seed
 from .upgrade import upgrade
 
@@ -120,13 +121,17 @@ def get_balances(db: Session) -> dict[int, int]:
 @api.get("/board", response_model=Board)
 def board(start: date, db: Session = Depends(get_db), me: Person = Depends(signed_in)):
     """The week beginning on `start`, plus older proofs someone still has to act on."""
-    week = Proof.day.between(start, start + timedelta(days=6))
+    week_before = start - timedelta(days=7)  # big chores can be finished late
+    week = Proof.day.between(week_before, start + timedelta(days=6))
+    chores = db.scalars(select(Chore).order_by(Chore.id)).all()
+    for chore in chores:
+        chore.due = due_days(chore, week_before, start + timedelta(days=45))
     unfinished = Proof.status.in_(["waiting", "returned"])
     return {
         "me": me.id,
         "balances": get_balances(db),
         "people": db.scalars(select(Person).order_by(Person.id)).all(),
-        "chores": db.scalars(select(Chore).order_by(Chore.id)).all(),
+        "chores": chores,
         "proofs": db.scalars(
             select(Proof).where(or_(week, unfinished)).order_by(Proof.day, Proof.id)
         ).all(),
@@ -146,6 +151,7 @@ def write_chore(db: Session, chore: Chore, data: ChoreIn):
         find(db, Person, data.person_id)
     chore.title = data.title
     chore.points = data.points
+    chore.repeat, chore.first_day = data.repeat, data.first_day
     chore.days = "".join(str(d) for d in data.days)
     chore.person_id = data.person_id
     db.add(chore)
@@ -241,11 +247,12 @@ def open_proof(db: Session, chore_id: int, day: date, me: Person) -> Proof:
         return proof
     if proof and proof.status != "started":
         raise HTTPException(409, "This one is already sent in.")
-    # The phone says which day it is. Allow a day either way for time zones.
-    if abs((day - datetime.now(timezone.utc).date()).days) > 1:
-        raise HTTPException(409, "You can only add photos on the day a chore is due.")
-    if str(day.weekday()) not in chore.days:
+    if not is_due(chore, day):
         raise HTTPException(409, "This chore isn't due that day.")
+    # The phone says which day it is. Allow a day either way for time zones.
+    days_late = (datetime.now(timezone.utc).date() - day).days
+    if not -1 <= days_late <= LATE_DAYS[chore.repeat] + 1:
+        raise HTTPException(409, "It's too early or too late to add a photo for that day.")
     proof = proof or Proof(chore_id=chore_id, day=day, status="started")
     proof.title, proof.points = chore.title, chore.points
     return proof

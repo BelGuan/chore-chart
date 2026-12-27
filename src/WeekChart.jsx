@@ -1,6 +1,6 @@
 import { photoUrl } from './api.js'
 import Magnet, { Star } from './Magnet.jsx'
-import { DAYS, isoDay, weekdayOf, weekOf } from './week.js'
+import { DAYS, dayName, isoDay, REPEATS, weekdayOf, weekOf } from './week.js'
 
 const STATUS = { waiting: 'being checked', approved: 'done', returned: 'sent back' }
 
@@ -52,6 +52,7 @@ export default function WeekChart({ now, people, me, chores, proofFor, onEdit, o
                         <span>
                           {c.title}
                           <small>{c.points} points, <u>edit</u></small>
+                          <Repeat chore={c} week={week} />
                         </span>
                       </button>
                     ) : (
@@ -59,6 +60,7 @@ export default function WeekChart({ now, people, me, chores, proofFor, onEdit, o
                         <span>
                           {c.title}
                           <small>{c.points} points</small>
+                          <Repeat chore={c} week={week} />
                         </span>
                       </div>
                     )}
@@ -68,6 +70,7 @@ export default function WeekChart({ now, people, me, chores, proofFor, onEdit, o
                       <Cell
                         chore={c}
                         weekday={i}
+                        isDue={c.due.includes(isoDay(date))}
                         proof={proofFor(c, isoDay(date))}
                         people={people}
                         onOpen={() => onOpenProof(c, isoDay(date))}
@@ -96,8 +99,21 @@ export default function WeekChart({ now, people, me, chores, proofFor, onEdit, o
   )
 }
 
+// For chores that aren't weekly: how often, and when it's next due if not this week.
+function Repeat({ chore, week }) {
+  if (chore.repeat === 'weekly') return null
+  const [monday, sunday] = [isoDay(week[0]), isoDay(week[6])]
+  const next = chore.due.find((day) => day >= monday)
+  return (
+    <small>
+      {REPEATS[chore.repeat]}
+      {next > sunday && `, next ${dayName(next, { month: 'short', day: 'numeric' })}`}
+    </small>
+  )
+}
+
 // One day of one chore: empty, a magnet when it's due, or the photo once it's sent in.
-function Cell({ chore, weekday, proof, people, onOpen }) {
+function Cell({ chore, weekday, isDue, proof, people, onOpen }) {
   if (proof && proof.status !== 'started') {
     return (
       <button
@@ -114,7 +130,7 @@ function Cell({ chore, weekday, proof, people, onOpen }) {
       </button>
     )
   }
-  if (!chore.days.includes(weekday)) return null
+  if (!isDue) return null
   return (
     <>
       <Magnet people={people} personId={chore.person_id} size={22} />

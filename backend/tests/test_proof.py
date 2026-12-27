@@ -48,10 +48,12 @@ def test_photo_then_send(api, chore):
     assert api.post(url(chore, "send")).status_code == 409
 
 
-def test_board_shows_only_that_weeks_proofs(api, chore):
+def test_board_shows_that_week_and_the_one_before(api, chore):
     upload(api, chore)
     assert len(api.get(f"/api/board?start={TODAY}").json()["proofs"]) == 1
-    later = TODAY + timedelta(days=1)
+    next_week = TODAY + timedelta(days=7)
+    assert len(api.get(f"/api/board?start={next_week}").json()["proofs"]) == 1
+    later = TODAY + timedelta(days=8)
     assert api.get(f"/api/board?start={later}").json()["proofs"] == []
 
 

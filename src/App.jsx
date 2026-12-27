@@ -9,7 +9,7 @@ import RewardDialog from './RewardDialog.jsx'
 import Rewards from './Rewards.jsx'
 import SignIn from './SignIn.jsx'
 import WeekChart from './WeekChart.jsx'
-import { isoDay, weekdayOf, weekOf } from './week.js'
+import { addDays, isoDay, weekdayOf, weekOf } from './week.js'
 
 const SCREENS = [
   ['mine', 'My chores'],
@@ -70,6 +70,10 @@ export default function App() {
   const today = isoDay(now)
   const proofFor = (chore, day) => proofs.find((p) => p.chore_id === chore.id && p.day === day)
 
+  // Big chores stay open for 6 days after the day they were due. The backend checks this too.
+  const isLate = (chore, day) =>
+    ['biweekly', 'monthly'].includes(chore.repeat) && day < today && day >= isoDay(addDays(now, -6))
+
   async function leave() {
     try {
       await signOut()
@@ -115,7 +119,8 @@ export default function App() {
           me={me}
           balance={balance}
           proofFor={proofFor}
-          onOpenChore={(chore) => setOpen({ name: 'proof', chore, day: today })}
+          isLate={isLate}
+          onOpenChore={(chore, day) => setOpen({ name: 'proof', chore, day })}
           // A proof keeps its own title and points, in case its chore was edited or deleted.
           onOpenProof={(p) =>
             setOpen({
@@ -140,7 +145,7 @@ export default function App() {
           onAdd={(person_id) =>
             setOpen({
               name: 'chore',
-              chore: { title: '', points: 10, days: [weekdayOf(now)], person_id },
+              chore: { title: '', points: 10, repeat: 'weekly', days: [weekdayOf(now)], person_id },
             })
           }
           onOpenProof={(chore, day) => setOpen({ name: 'proof', chore, day })}
@@ -184,7 +189,7 @@ export default function App() {
           proof={open.id ? proofs.find((p) => p.id === open.id) : proofFor(open.chore, open.day)}
           me={me}
           people={people}
-          isToday={open.day === today}
+          canStart={open.day === today || isLate(open.chore, open.day)}
           onClose={close}
           onSaved={load}
         />

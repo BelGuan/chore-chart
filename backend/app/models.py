@@ -40,8 +40,12 @@ class Chore(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     title: Mapped[str] = mapped_column(String(80))
     points: Mapped[int]
-    # Weekdays it repeats on, as digits. Monday is 0, so "03" = Monday and Thursday.
+    # "weekly", "biweekly" (every 2 weeks) or "monthly"
+    repeat: Mapped[str] = mapped_column(String(10), default="weekly")
+    # Weekly only: the weekdays, as digits. Monday is 0, so "03" = Monday and Thursday.
     days: Mapped[str] = mapped_column(String(7))
+    # Biweekly and monthly only: the first time it's due. It repeats from there.
+    first_day: Mapped[date | None]
     # Empty means anyone can do it.
     person_id: Mapped[int | None] = mapped_column(
         ForeignKey("people.id", ondelete="SET NULL")
