@@ -2,7 +2,7 @@
 
 A chore chart for a shared home: a schedule that repeats every week, every 2 weeks or every month, a photo of the result as proof, points once an admin says yes, and rewards to spend them on. See [PROMPTS.md](PROMPTS.md) for how it is built and what comes next.
 
-React + Vite in `src/`, FastAPI + SQLite in `backend/`.
+React + Vite in `src/`, FastAPI in `backend/`. Data is kept in SQLite on your computer, or Postgres online.
 
 ## Run it (Windows)
 
@@ -25,4 +25,19 @@ Only admins can add, change or delete chores, approve photos and manage who is o
 
 ## Your data stays private
 
-The code only has placeholder names (Person 1, Person 2). Use **Edit people** in the app to set real ones. Names and chores are saved in `backend/chores.db`, which git ignores, so they stay on your computer. Photos are saved in `backend/uploads`, also ignored by git, with their location data removed.
+The code only has placeholder names (Person 1, Person 2). Use **Edit people** in the app to set real ones. Names and chores are saved in `backend/chores.db`, which git ignores, so they stay on your computer. Photos are kept there too, with their location data removed.
+
+## Put it online
+
+The site runs on [Render](https://render.com) and its data lives in a [Supabase](https://supabase.com) Postgres database. Both have free plans.
+
+1. In Supabase, make a project. Choose a database password with only letters and numbers.
+2. Press **Connect** and copy the **Session pooler** address. Render can't reach the direct one. Put your password where it says `[YOUR-PASSWORD]`.
+3. To bring your chart along, run `npm run move-online` and paste the address. Do this before step 4, because the online database has to be empty.
+4. In Render, choose **New > Blueprint** and pick this repository. It asks for two values: `DATABASE_URL` (the address) and `HOUSEHOLD_CODE` (at least 10 characters).
+
+Everyone types the household code once on each device before they see any names. Capitals and spaces don't matter. To lock every device out, for example after someone moves out, change the code in Render.
+
+Never put the address or the code in a file in this repository.
+
+To run the tests on Postgres, set `TEST_DATABASE_URL` to an empty database. The tests delete everything in it.

@@ -1,14 +1,13 @@
-"""Saves proof photos in backend/uploads, which git ignores."""
-import os
-import re
-from pathlib import Path
+"""Checks proof photos and keeps them in the database."""
 from uuid import uuid4
 
 from fastapi import HTTPException, UploadFile
+from sqlalchemy import delete
+from sqlalchemy.orm import Session
 
-FOLDER = Path(os.environ.get("UPLOAD_DIR", Path(__file__).resolve().parent.parent / "uploads"))
+from .models import Photo
+
 MAX_BYTES = 4 * 1024 * 1024
-NAME = re.compile(r"[0-9a-f]{32}\.jpg")
 
 # Parts of a JPEG that can hold where and when it was taken: EXIF and XMP (E1),
 # Photoshop data (ED) and comments (FE).
@@ -32,7 +31,7 @@ def strip_private_parts(data: bytes) -> bytes:
         i = end
 
 
-def save(upload: UploadFile) -> str:
+def save(db: Session, upload: UploadFile) -> str:
     data = upload.file.read(MAX_BYTES + 1)
     if len(data) > MAX_BYTES:
         raise HTTPException(413, "That photo is too big. Try another one.")
@@ -40,18 +39,17 @@ def save(upload: UploadFile) -> str:
         data = strip_private_parts(data)
     except ValueError:
         raise HTTPException(415, "That file isn't a photo we can read. Try another one.")
-    FOLDER.mkdir(parents=True, exist_ok=True)
     name = f"{uuid4().hex}.jpg"
-    (FOLDER / name).write_bytes(data)
+    db.add(Photo(name=name, data=data))
     return name
 
 
-def path_of(name: str) -> Path:
-    if not NAME.fullmatch(name) or not (FOLDER / name).is_file():
+def load(db: Session, name: str) -> bytes:
+    photo = db.get(Photo, name)
+    if photo is None:
         raise HTTPException(404, "That photo no longer exists.")
-    return FOLDER / name
+    return photo.data
 
 
-def remove(name: str | None):
-    if name:
-        (FOLDER / name).unlink(missing_ok=True)
+def remove(db: Session, name: str | None):
+    db.execute(delete(Photo).where(Photo.name == name))

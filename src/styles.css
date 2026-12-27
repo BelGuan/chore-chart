@@ -136,6 +136,7 @@ dialog footer { display: flex; align-items: center; justify-content: space-betwe
 .signin form { display: grid; gap: 0.75rem; }
 .signin label { display: grid; gap: 0.3rem; font-weight: 700; }
 .signin input { font-size: 1.25rem; letter-spacing: 0.15em; }
+.signin input.code { letter-spacing: normal; }
 .signin .hint { margin: 0; }
 .signin ul, .points ul, .history, .people { margin: 0; padding: 0; list-style: none; }
 .signin li + li { border-top: 1px solid var(--rule); }

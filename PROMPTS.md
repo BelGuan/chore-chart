@@ -62,6 +62,12 @@ Where to look: `src/ProofDialog.jsx`, the "chores" part of `backend/app/main.py`
 
 Where to look: `backend/app/schedule.py` (which days a chore is due), `backend/tests/test_schedule.py`, and `src/ChoreDialog.jsx` (the form).
 
-## 5. Put it online (next)
+## 5. Get ready to go online (built)
 
-> Deploy it so everyone in the home can open it on their phone, with the database and photos on storage that survives restarts. Names, chores and photos must be visible only after signing in.
+> Get the site ready to go online for free. Add a household code that must be entered once per device before any names are shown. Store the data and photos in a private Postgres database when online, and keep using the local file on this computer. Never put the code or any keys in git.
+
+Where to look: `backend/app/household.py` (the code), `backend/app/db.py` (local file or Postgres), `backend/app/move_online.py` (copies your chart over), `Dockerfile` and `render.yaml` (hosting).
+
+## 6. Go online (next)
+
+> Walk me through creating the database and the hosting accounts, move my chart over, and check from a phone that it works and that strangers only see the household code page.

@@ -44,6 +44,7 @@ export const sendBack = (id, note) => send('POST', `/proofs/${id}/return`, { not
 export const getHistory = () => send('GET', '/history')
 export const photoUrl = (name) => `/api/photos/${name}`
 
+export const enterCode = (code) => send('POST', '/household', { code })
 export const getNames = () => send('GET', '/signin')
 export const signIn = (person, pin) =>
   send('POST', '/signin', { person_id: person.id, pin, choosing: !person.has_pin })

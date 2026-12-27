@@ -1,22 +1,25 @@
 from contextlib import asynccontextmanager
 from datetime import date, datetime, timedelta, timezone
+from pathlib import Path
 from typing import Literal
 
 from fastapi import APIRouter, Depends, FastAPI, HTTPException, Request, Response, UploadFile
-from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 from sqlalchemy import delete, func, inspect, or_, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from . import auth, photos
+from . import auth, household, photos
 from .auth import admin, signed_in
-from .db import Base, SessionLocal, engine, get_db
+from .db import ONLINE, SessionLocal, engine, get_db
+from .household import at_home
 from .models import Chore, Idea, Login, Person, Proof, Purchase, Reward
 from .schemas import (
     Board,
     ChoreIn,
     ChoreOut,
     HistoryRow,
+    HouseholdCode,
     IdeaOut,
     IdeaPick,
     PersonIn,
@@ -32,26 +35,46 @@ from .schemas import (
 )
 from .schedule import LATE_DAYS, due_days, is_due
 from .seed import add_starter_ideas, seed
-from .upgrade import upgrade
+from .upgrade import set_up, upgrade
 
 
 @asynccontextmanager
 async def lifespan(_):
+    if ONLINE and len(household.current_code()) < household.MIN_LENGTH:
+        raise RuntimeError(
+            f"Set HOUSEHOLD_CODE to at least {household.MIN_LENGTH} characters before going online."
+        )
     # Add the ideas once. If someone clears the list, it stays clear.
     first_time = not inspect(engine).has_table(Idea.__tablename__)
-    Base.metadata.create_all(engine)
+    set_up(engine)
     with SessionLocal() as db:
         seed(db)
         if first_time:
             add_starter_ideas(db)
-    upgrade(engine)
+    upgrade(engine)  # again, now that there are people: one has to be an admin
     yield
 
 
-app = FastAPI(title="Chore chart", lifespan=lifespan)
+app = FastAPI(title="Chore chart", lifespan=lifespan, openapi_url=None)
 
-# Everything on `api` needs you to be signed in. Only the sign-in routes don't.
-api = APIRouter(prefix="/api", dependencies=[Depends(signed_in)])
+# Everything on `api` needs the household code and you to be signed in.
+api = APIRouter(prefix="/api", dependencies=[Depends(at_home), Depends(signed_in)])
+
+
+@app.middleware("http")
+async def headers(request: Request, call_next):
+    response = await call_next(request)
+    response.headers["X-Robots-Tag"] = "noindex"  # stay out of search results
+    # Always check for a newer page. Files in /assets get a new name when they change.
+    if not request.url.path.startswith("/assets/"):
+        response.headers.setdefault("Cache-Control", "no-cache")
+    return response
+
+
+@app.get("/api/health")
+def health():
+    """Lets the host check that the site is up. Says nothing about who uses it."""
+    return {"ok": True}
 
 
 def find(db: Session, model, id: int):
@@ -64,12 +87,29 @@ def find(db: Session, model, id: int):
 # --- signing in -----------------------------------------------------------
 
 
-@app.get("/api/signin", response_model=list[SignInName])
+def set_cookie(request: Request, response: Response, name: str, value: str, seconds: int):
+    response.set_cookie(
+        name,
+        value,
+        max_age=seconds,
+        httponly=True,  # page scripts can't read it
+        samesite="lax",
+        secure=request.url.scheme == "https",
+    )
+
+
+@app.post("/api/household", status_code=204)
+def enter_code(data: HouseholdCode, request: Request, response: Response):
+    home = household.check(data.code)
+    set_cookie(request, response, household.COOKIE, home, household.STAY)
+
+
+@app.get("/api/signin", response_model=list[SignInName], dependencies=[Depends(at_home)])
 def who_can_sign_in(db: Session = Depends(get_db)):
     return db.scalars(select(Person).order_by(Person.id)).all()
 
 
-@app.post("/api/signin", status_code=204)
+@app.post("/api/signin", status_code=204, dependencies=[Depends(at_home)])
 def sign_in(data: SignIn, request: Request, response: Response, db: Session = Depends(get_db)):
     person = find(db, Person, data.person_id)
     if data.choosing != (not person.has_pin):
@@ -78,14 +118,8 @@ def sign_in(data: SignIn, request: Request, response: Response, db: Session = De
         auth.set_pin(person, data.pin)
     else:
         auth.check_pin(db, person, data.pin)
-    response.set_cookie(
-        auth.COOKIE,
-        auth.start_login(db, person),
-        max_age=auth.STAY_SIGNED_IN,
-        httponly=True,  # page scripts can't read it
-        samesite="lax",
-        secure=request.url.scheme == "https",
-    )
+    token = auth.start_login(db, person)
+    set_cookie(request, response, auth.COOKIE, token, auth.STAY_SIGNED_IN)
 
 
 @app.post("/api/signout", status_code=204)
@@ -267,15 +301,14 @@ def add_photo(
     me: Person = Depends(signed_in),
 ):
     proof = open_proof(db, id, day, me)
-    old, new = proof.photo, photos.save(photo)
-    proof.photo = new
+    old, proof.photo = proof.photo, photos.save(db, photo)
     db.add(proof)
+    if old:
+        photos.remove(db, old)
     try:
-        db.commit()
+        db.commit()  # the new photo, the old one's removal and the proof, all or nothing
     except IntegrityError:
-        photos.remove(new)
         raise HTTPException(409, "Someone just added a photo here. Reload and try again.")
-    photos.remove(old)
     return proof
 
 
@@ -492,12 +525,17 @@ def history(db: Session = Depends(get_db)):
 
 
 @api.get("/photos/{name}")
-def photo(name: str):
-    return FileResponse(
-        photos.path_of(name),
+def photo(name: str, db: Session = Depends(get_db)):
+    return Response(
+        photos.load(db, name),
         media_type="image/jpeg",
         headers={"Cache-Control": "private, max-age=31536000, immutable"},
     )
 
 
 app.include_router(api)
+
+# Online, this also serves the built pages. On your computer, Vite does.
+PAGES = Path(__file__).resolve().parents[2] / "dist"
+if PAGES.is_dir():
+    app.mount("/", StaticFiles(directory=PAGES, html=True))

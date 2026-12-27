@@ -1,6 +1,6 @@
 from datetime import date, datetime
 
-from sqlalchemy import ForeignKey, String, UniqueConstraint
+from sqlalchemy import ForeignKey, LargeBinary, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
 from .db import Base
@@ -66,7 +66,7 @@ class Proof(Base):
     # Copied from the chore, so later edits don't change what was agreed.
     title: Mapped[str] = mapped_column(String(80))
     points: Mapped[int]
-    # Its file name in the uploads folder. (The column kept its first name, from when
+    # Its name in the photos table. (The column kept its first name, from when
     # there was a "before" photo too.)
     photo: Mapped[str] = mapped_column("after", String(40))
     # started -> waiting -> approved, or returned (sent back) -> waiting again
@@ -77,6 +77,15 @@ class Proof(Base):
         ForeignKey("people.id", ondelete="SET NULL")
     )
     decided_at: Mapped[datetime | None]
+
+
+class Photo(Base):
+    """The pictures themselves. Kept here so they are as private as everything else."""
+
+    __tablename__ = "photos"
+
+    name: Mapped[str] = mapped_column(String(40), primary_key=True)
+    data: Mapped[bytes] = mapped_column(LargeBinary)
 
 
 class Reward(Base):

@@ -3,6 +3,8 @@ from datetime import datetime, timedelta, timezone
 import pytest
 
 from app import photos
+from app.db import SessionLocal
+from app.models import Photo
 
 TODAY = datetime.now(timezone.utc).date()
 
@@ -64,11 +66,13 @@ def test_location_is_removed(api, chore):
     assert b"JFIF" in saved and b"pixels" in saved
 
 
-def test_replacing_a_photo_deletes_the_old_file(api, chore):
+def test_replacing_a_photo_deletes_the_old_one(api, chore):
     old = upload(api, chore).json()["photo"]
     new = upload(api, chore).json()["photo"]
-    assert not (photos.FOLDER / old).exists()
-    assert (photos.FOLDER / new).exists()
+    assert api.get(f"/api/photos/{old}").status_code == 404
+    assert api.get(f"/api/photos/{new}").status_code == 200
+    with SessionLocal() as db:
+        assert db.query(Photo).count() == 1
 
 
 @pytest.mark.parametrize("data", [b"<html>", b"\xff\xd8", b"\xff\xd8\xff\xe1\xff\xff"])

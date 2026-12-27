@@ -1,0 +1,14 @@
+# Tells Render how to run the site, on its free plan.
+services:
+  - type: web
+    name: chore-chart
+    runtime: docker
+    plan: free
+    region: virginia
+    healthCheckPath: /api/health
+    envVars:
+      # Render asks for these two. They're saved there and never in git.
+      - key: DATABASE_URL
+        sync: false
+      - key: HOUSEHOLD_CODE
+        sync: false

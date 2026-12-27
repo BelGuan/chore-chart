@@ -8,6 +8,7 @@
     "dev:web": "vite",
     "dev:api": "cd backend && .venv\\Scripts\\python.exe -m uvicorn app.main:app --port 8010",
     "reset-pin": "cd backend && .venv\\Scripts\\python.exe -m app.reset_pin",
+    "move-online": "cd backend && .venv\\Scripts\\python.exe -m app.move_online",
     "build": "vite build",
     "test:api": "cd backend && .venv\\Scripts\\python.exe -m pytest -q"
   },

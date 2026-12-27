@@ -1,17 +1,28 @@
 import { useEffect, useState } from 'react'
-import { getNames, signIn } from './api.js'
+import { enterCode, getNames, signIn } from './api.js'
 import Magnet from './Magnet.jsx'
 
 export default function SignIn({ onSignedIn }) {
   const [people, setPeople] = useState([])
+  const [needsCode, setNeedsCode] = useState(false)
   const [person, setPerson] = useState(null)
   const [pin, setPin] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
 
   useEffect(() => {
-    getNames().then(setPeople).catch((e) => setError(e.message))
+    loadNames().catch((e) => setError(e.message))
   }, [])
+
+  async function loadNames() {
+    try {
+      setPeople(await getNames())
+      setNeedsCode(false)
+    } catch (e) {
+      if (e.status !== 401) throw e
+      setNeedsCode(true) // this device hasn't typed the household code yet
+    }
+  }
 
   function choose(p) {
     setPerson(p)
@@ -33,6 +44,7 @@ export default function SignIn({ onSignedIn }) {
     }
   }
 
+  if (needsCode) return <HouseholdCode onEntered={loadNames} />
   return (
     <main className="fridge">
       <h1>Chore chart</h1>
@@ -74,6 +86,55 @@ export default function SignIn({ onSignedIn }) {
             </button>
           </form>
         )}
+        {error && <p className="error" role="alert">{error}</p>}
+      </section>
+    </main>
+  )
+}
+
+function HouseholdCode({ onEntered }) {
+  const [code, setCode] = useState('')
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  async function submit(e) {
+    e.preventDefault()
+    setBusy(true)
+    setError('')
+    try {
+      await enterCode(code)
+      await onEntered()
+    } catch (err) {
+      setError(err.message)
+      setBusy(false)
+    }
+  }
+
+  return (
+    <main className="fridge">
+      <h1>Chore chart</h1>
+      <section className="paper signin">
+        <form onSubmit={submit}>
+          <label>
+            Household code
+            <input
+              className="code"
+              value={code}
+              onChange={(e) => setCode(e.target.value)}
+              autoCapitalize="none"
+              autoComplete="off"
+              autoCorrect="off"
+              spellCheck={false}
+              maxLength={200}
+              autoFocus
+              required
+            />
+          </label>
+          <p className="hint">
+            Ask someone you live with. You only need it once on this phone or computer.
+          </p>
+          <button className="button" disabled={busy}>Continue</button>
+        </form>
         {error && <p className="error" role="alert">{error}</p>}
       </section>
     </main>

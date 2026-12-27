@@ -33,6 +33,10 @@ class SignInName(BaseModel):
     has_pin: bool
 
 
+class HouseholdCode(BaseModel):
+    code: str = Field(max_length=200)
+
+
 class SignIn(BaseModel):
     person_id: int
     pin: str = Field(pattern=r"^[0-9]{4,8}$")
